@@ -4,3 +4,4 @@ dist/work/
 
 # Hanukkah film renders (too large for git)
 dist/מסיבת חנוכה*.mp4
+dist/share/
