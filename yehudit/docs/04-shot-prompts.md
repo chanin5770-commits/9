@@ -147,7 +147,7 @@ he speaks one short line in Hebrew with lip-sync, cold half-smile, slow push-in 
 
 ---
 
-### שוט 9 · סצנה 3 (המצור) · 00:48.0 · 7 ש׳ · פלאשבק
+### שוט 9 · סצנה 3 (המצור) · 00:48.0 · 8 ש׳ · פלאשבק
 
 שער העיר נסגר ונבלם בקורת עץ כבדה. ברחוב הומה, אנשים מביטים זה בזה בפחד.
 
@@ -155,14 +155,14 @@ he speaks one short line in Hebrew with lip-sync, cold half-smile, slow push-in 
 ```
 inside an ancient city gate, men lowering a heavy wooden beam to bar the great doors, worried townspeople watching, dusty light, photorealistic historical drama film still, ancient Near East, Iron-Age stone architecture, shot on ARRI Alexa 35 with Cooke anamorphic lenses, natural film grain, realistic skin texture, 16:9, modest clothing on all characters, no text, no letters, no logos
 ```
-**תנועה (7s):**
+**תנועה (8s):**
 ```
-the beam drops into its brackets with a thud, camera pulls back to reveal the frightened street, 7 seconds, natural realistic motion, consistent face and costume
+the beam drops into its brackets with a thud, camera pulls back to reveal the frightened street, 8 seconds, natural realistic motion, consistent face and costume
 ```
 
 ---
 
-### שוט 10 · סצנה 4 (המים אוזלים) · 00:55.0 · 6 ש׳ · פלאשבק
+### שוט 10 · סצנה 4 (המים אוזלים) · 00:56.0 · 6 ש׳ · פלאשבק
 
 חבל יורד אל באר. הדלי עולה כמעט ריק, וטיפות בודדות נוטפות ממנו.
 
@@ -177,7 +177,7 @@ rope pulls the bucket up, a few drops fall back into darkness, slow motion, 6 se
 
 ---
 
-### שוט 11 · סצנה 4 (המים אוזלים) · 01:01.0 · 6 ש׳ · פלאשבק
+### שוט 11 · סצנה 4 (המים אוזלים) · 01:02.0 · 6 ש׳ · פלאשבק
 
 תור של נשים עם כדים ריקים. אם משקה את ילדה בטיפות האחרונות.
 
@@ -192,7 +192,7 @@ slow lateral dolly along the line, the mother tilts the cup to the child, 6 seco
 
 ---
 
-### שוט 12 · סצנה 4 (המים אוזלים) · 01:07.0 · 6 ש׳ · פלאשבק
+### שוט 12 · סצנה 4 (המים אוזלים) · 01:08.0 · 6 ש׳ · פלאשבק
 
 רחוב מאובק. אנשים יושבים בצל הקירות, תשושים. יהודית ביניהם, מחלקת מים ממעט המים שבכד שלה.
 
@@ -207,7 +207,7 @@ static wide shot, heat shimmer, minimal movement, she pours carefully, 6 seconds
 
 ---
 
-### שוט 13 · סצנה 5 (חמישה ימים אחרונים) · 01:13.0 · 6 ש׳ · סצנה
+### שוט 13 · סצנה 5 (חמישה ימים אחרונים) · 01:14.0 · 6 ש׳ · סצנה
 
 הכיכר מול שער העיר. קהל מיואש צועק אל הזקנים.
 
@@ -222,7 +222,7 @@ handheld camera inside the crowd, people raising hands and shouting, urgent ener
 
 ---
 
-### שוט 14 · סצנה 5 (חמישה ימים אחרונים) · 01:19.0 · 9 ש׳ · סצנה
+### שוט 14 · סצנה 5 (חמישה ימים אחרונים) · 01:20.0 · 9 ש׳ · סצנה
 
 עוזיהו מרים את ידו. הקהל משתתק.
 
@@ -237,7 +237,7 @@ he raises his hand, the crowd falls silent, he speaks in Hebrew with lip-sync, s
 
 ---
 
-### שוט 15 · סצנה 5 (חמישה ימים אחרונים) · 01:28.0 · 7 ש׳ · פלאשבק
+### שוט 15 · סצנה 5 (חמישה ימים אחרונים) · 01:29.0 · 7 ש׳ · פלאשבק
 
 יהודית עומדת בשולי הקהל. פניה מוטרדות, היא אינה מסוגלת להשלים.
 
@@ -252,7 +252,7 @@ she lowers her eyes then looks up resolutely, subtle breathing, background crowd
 
 ---
 
-### שוט 16 · סצנה 6 (אמונה ללא תנאים) · 01:35.0 · 4 ש׳ · סצנה
+### שוט 16 · סצנה 6 (אמונה ללא תנאים) · 01:36.0 · 4 ש׳ · סצנה
 
 יהודית עוברת בתוך הקהל, והאנשים מפנים לה דרך.
 
@@ -267,7 +267,7 @@ tracking shot following her through the crowd as people step aside, 4 seconds, n
 
 ---
 
-### שוט 17 · סצנה 6 (אמונה ללא תנאים) · 01:39.0 · 10 ש׳ · סצנה
+### שוט 17 · סצנה 6 (אמונה ללא תנאים) · 01:40.0 · 10 ש׳ · סצנה
 
 יהודית עומדת מול עוזיהו והזקנים ומדברת בביטחון שקט.
 
@@ -282,7 +282,7 @@ she speaks in Hebrew with lip-sync, steady hands, elders listening, slight push-
 
 ---
 
-### שוט 18 · סצנה 6 (אמונה ללא תנאים) · 01:49.0 · 6 ש׳ · סצנה
+### שוט 18 · סצנה 6 (אמונה ללא תנאים) · 01:50.0 · 6 ש׳ · סצנה
 
 עוזיהו מקשיב, מתרגש ומהנהן.
 
@@ -297,7 +297,7 @@ he nods slowly and speaks one line in Hebrew with lip-sync, 6 seconds, natural r
 
 ---
 
-### שוט 19 · סצנה 7 (מי אני) · 01:55.0 · 5 ש׳ · עדות
+### שוט 19 · סצנה 7 (מי אני) · 01:56.0 · 5 ש׳ · עדות
 
 חזרה לחדר הנר. יהודית מחייכת קלות אל הצופות.
 
@@ -312,7 +312,7 @@ she speaks to camera in Hebrew with accurate lip-sync, gentle head tilt, 5 secon
 
 ---
 
-### שוט 20 · סצנה 7 (מי אני) · 02:00.0 · 6 ש׳ · פלאשבק
+### שוט 20 · סצנה 7 (מי אני) · 02:01.0 · 6 ש׳ · פלאשבק
 
 זיכרון: יהודית ובעלה מנשה בפתח ביתם, מצולמים מאחור. אחר כך — כיסאו הריק ליד השולחן.
 
@@ -327,7 +327,7 @@ slow dissolve from the couple to the empty chair, gentle light bloom, 6 seconds,
 
 ---
 
-### שוט 21 · סצנה 7 (מי אני) · 02:06.0 · 7 ש׳ · פלאשבק
+### שוט 21 · סצנה 7 (מי אני) · 02:07.0 · 7 ש׳ · פלאשבק
 
 יהודית מגישה לחם לאישה עניה, ומניחה מטלית רטובה על מצחו של חולה.
 
@@ -342,7 +342,7 @@ she breaks the bread and places it in the woman's hands, both smile, gentle moti
 
 ---
 
-### שוט 22 · סצנה 8 (ההחלטה הגורלית) · 02:13.0 · 8 ש׳ · פלאשבק
+### שוט 22 · סצנה 8 (ההחלטה הגורלית) · 02:14.0 · 8 ש׳ · פלאשבק
 
 יהודית לבדה בחדרה. נר שמן. ידיה שלובות, עיניה עצומות בתפילה.
 
@@ -357,7 +357,7 @@ very slow push-in, her lips move silently in prayer, flame flickers, 8 seconds, 
 
 ---
 
-### שוט 23 · סצנה 8 (ההחלטה הגורלית) · 02:21.0 · 8 ש׳ · פלאשבק
+### שוט 23 · סצנה 8 (ההחלטה הגורלית) · 02:22.0 · 8 ש׳ · פלאשבק
 
 היא פוקחת עיניים ומביטה בלהבה. בהשתקפות בעיניה — אוהל במדבר, כרמז ליעל (ללא אלימות).
 
@@ -372,7 +372,7 @@ her eyes open slowly, reflection of a desert tent shimmers in the flame light, 8
 
 ---
 
-### שוט 24 · סצנה 8 (ההחלטה הגורלית) · 02:29.0 · 7 ש׳ · פלאשבק
+### שוט 24 · סצנה 8 (ההחלטה הגורלית) · 02:30.0 · 7 ש׳ · פלאשבק
 
 יהודית קמה. מבט נחוש. צל גדול שלה על קיר האבן.
 
@@ -387,7 +387,7 @@ she stands up slowly with resolve, shadow grows on the wall, camera pulls back, 
 
 ---
 
-### שוט 25 · סצנה 9 (היציאה אל הלא נודע) · 02:36.0 · 6 ש׳ · פלאשבק
+### שוט 25 · סצנה 9 (היציאה אל הלא נודע) · 02:37.0 · 6 ש׳ · פלאשבק
 
 תקריבים: ידיים עוטפות גבינה בבד ומניחות בסל, נאד יין, צעיף.
 
@@ -402,7 +402,7 @@ hands wrap the cheese and lay it in the basket, cloth tucked over it, 6 seconds,
 
 ---
 
-### שוט 26 · סצנה 9 (היציאה אל הלא נודע) · 02:42.0 · 7 ש׳ · פלאשבק
+### שוט 26 · סצנה 9 (היציאה אל הלא נודע) · 02:43.0 · 7 ש׳ · פלאשבק
 
 שער העיר נפתח בחריקה. עוזיהו והזקנים מביטים. יהודית והשפחה עוברות בשער.
 
@@ -417,7 +417,7 @@ the heavy doors swing open, golden light floods in, the two women walk out, 7 se
 
 ---
 
-### שוט 27 · סצנה 9 (היציאה אל הלא נודע) · 02:49.0 · 7 ש׳ · פלאשבק
+### שוט 27 · סצנה 9 (היציאה אל הלא נודע) · 02:50.0 · 7 ש׳ · פלאשבק
 
 צילום רחב: שתי נשים יורדות בשביל אל העמק, ומדורות מחנה האויב בוערות באופק.
 
@@ -432,7 +432,7 @@ drone slowly rises and pulls back as the women walk toward the camp fires, 7 sec
 
 ---
 
-### שוט 28 · סצנה 10 (מול הולופרנס) · 02:56.0 · 6 ש׳ · סצנה
+### שוט 28 · סצנה 10 (מול הולופרנס) · 02:57.0 · 6 ש׳ · סצנה
 
 שומרים חוסמים את הדרך בחניתות. יהודית עומדת זקופה.
 
@@ -447,7 +447,7 @@ guards cross spears, she answers calmly in Hebrew with lip-sync, torches flicker
 
 ---
 
-### שוט 29 · סצנה 10 (מול הולופרנס) · 03:02.0 · 6 ש׳ · סצנה
+### שוט 29 · סצנה 10 (מול הולופרנס) · 03:03.0 · 6 ש׳ · סצנה
 
 פנים אוהל הולופרנס: שטיחים, כלי נחושת. הוא מקבל אותה בכבוד.
 
@@ -462,7 +462,7 @@ slow crane move as he rises and gestures politely for her to enter, 6 seconds, n
 
 ---
 
-### שוט 30 · סצנה 10 (מול הולופרנס) · 03:08.0 · 9 ש׳ · סצנה
+### שוט 30 · סצנה 10 (מול הולופרנס) · 03:09.0 · 9 ש׳ · סצנה
 
 שוט-שוט נגדי. הוא חוקר אותה; היא עונה בחכמה ובשקט.
 
@@ -477,7 +477,7 @@ shot-reverse-shot dialogue in Hebrew with lip-sync, his eyes narrow, she remains
 
 ---
 
-### שוט 31 · סצנה 10 (מול הולופרנס) · 03:17.0 · 7 ש׳ · סצנה
+### שוט 31 · סצנה 10 (מול הולופרנס) · 03:18.0 · 7 ש׳ · סצנה
 
 הולופרנס נשען לאחור ומחייך — הוא השתכנע. יהודית מורידה מבט צנוע.
 
@@ -492,7 +492,7 @@ he leans back smiling, she lowers her gaze, camera pulls back slowly, 7 seconds,
 
 ---
 
-### שוט 32 · סצנה 11 (התקווה חוזרת) · 03:24.0 · 6 ש׳ · פלאשבק
+### שוט 32 · סצנה 11 (התקווה חוזרת) · 03:25.0 · 6 ש׳ · פלאשבק
 
 יהודית והשפחה חומקות בשקט דרך פשפש קטן בחומה.
 
@@ -507,7 +507,7 @@ the small wooden door opens a crack and the two women slip inside quietly, 6 sec
 
 ---
 
-### שוט 33 · סצנה 11 (התקווה חוזרת) · 03:30.0 · 8 ש׳ · סצנה
+### שוט 33 · סצנה 11 (התקווה חוזרת) · 03:31.0 · 8 ש׳ · סצנה
 
 יהודית ועוזיהו לאור לפיד. הוא מקשיב ומניח יד על ליבו.
 
@@ -522,7 +522,7 @@ quiet conversation, he answers in Hebrew with lip-sync, torch flicker, 8 seconds
 
 ---
 
-### שוט 34 · סצנה 11 (התקווה חוזרת) · 03:38.0 · 6 ש׳ · פלאשבק
+### שוט 34 · סצנה 11 (התקווה חוזרת) · 03:39.0 · 6 ש׳ · פלאשבק
 
 יהודית על החומה, מביטה בכוכבים. משב רוח בצעיפה.
 
@@ -537,7 +537,7 @@ slow tilt up from her face to the starry sky, gentle wind, 6 seconds, natural re
 
 ---
 
-### שוט 35 · סצנה 12 (הלילה השלישי) · 03:44.0 · 5 ש׳ · פלאשבק
+### שוט 35 · סצנה 12 (הלילה השלישי) · 03:45.0 · 5 ש׳ · פלאשבק
 
 המחנה בלילה, רחב. אוהל המצביא מואר מבפנים.
 
@@ -552,7 +552,7 @@ slow drone drift toward the glowing tent, campfires flicker, 5 seconds, natural 
 
 ---
 
-### שוט 36 · סצנה 12 (הלילה השלישי) · 03:49.0 · 7 ש׳ · פלאשבק
+### שוט 36 · סצנה 12 (הלילה השלישי) · 03:50.0 · 7 ש׳ · פלאשבק
 
 תקריבים: גבינה מוגשת בצלחת נחושת, ענבים, יין נמזג לגביע.
 
@@ -567,7 +567,7 @@ wine pours into the goblet in slow motion, slider moves along the table, 7 secon
 
 ---
 
-### שוט 37 · סצנה 12 (הלילה השלישי) · 03:56.0 · 8 ש׳ · פלאשבק
+### שוט 37 · סצנה 12 (הלילה השלישי) · 03:57.0 · 8 ש׳ · פלאשבק
 
 הולופרנס צוחק ושותה. יהודית יושבת זקופה ומרוחקת.
 
@@ -582,7 +582,7 @@ he drinks and laughs, she remains still and watchful, 8 seconds, natural realist
 
 ---
 
-### שוט 38 · סצנה 12 (הלילה השלישי) · 04:04.0 · 7 ש׳ · פלאשבק
+### שוט 38 · סצנה 12 (הלילה השלישי) · 04:05.0 · 7 ש׳ · פלאשבק
 
 ראשו נשמט לאחור על הכרים. הלפידים דועכים. יהודית קמה לאט.
 
@@ -597,7 +597,7 @@ his head sinks back asleep, torches dim, she rises slowly, camera pulls back, 7 
 
 ---
 
-### שוט 39 · סצנה 13 (רגע הגבורה) · 04:11.0 · 8 ש׳ · פלאשבק
+### שוט 39 · סצנה 13 (רגע הגבורה) · 04:12.0 · 8 ש׳ · פלאשבק
 
 תקריב קיצוני: יהודית לוחשת תפילה, עיניה עצומות, דמעה אחת.
 
@@ -612,7 +612,7 @@ she whispers in Hebrew with lip-sync, a tear runs down, flame trembles, 8 second
 
 ---
 
-### שוט 40 · סצנה 13 (רגע הגבורה) · 04:19.0 · 6 ש׳ · פלאשבק
+### שוט 40 · סצנה 13 (רגע הגבורה) · 04:20.0 · 6 ש׳ · פלאשבק
 
 ידה נשלחת אל החרב התלויה על עמוד המיטה. היד נסגרת על הניצב. הלהב אינו נראה.
 
@@ -627,7 +627,7 @@ her hand closes firmly on the hilt, cut before any blade is drawn, 6 seconds, na
 
 ---
 
-### שוט 41 · סצנה 13 (רגע הגבורה) · 04:25.0 · 6 ש׳ · פלאשבק
+### שוט 41 · סצנה 13 (רגע הגבורה) · 04:26.0 · 6 ש׳ · פלאשבק
 
 חיתוך לשחור. שתי שניות של שקט מוחלט. הנר כבה.
 
@@ -642,7 +642,7 @@ hold on black, then the flame goes out leaving a curl of smoke, 6 seconds, natur
 
 ---
 
-### שוט 42 · סצנה 14 (השיבה הביתה) · 04:31.0 · 6 ש׳ · פלאשבק
+### שוט 42 · סצנה 14 (השיבה הביתה) · 04:32.0 · 6 ש׳ · פלאשבק
 
 יהודית והשפחה ממהרות במעלה הגבעה לאור הירח. השפחה מחבקת את הסל המכוסה בבד.
 
@@ -657,7 +657,7 @@ tracking shot, the two women hurry up the path, cloaks moving, 6 seconds, natura
 
 ---
 
-### שוט 43 · סצנה 14 (השיבה הביתה) · 04:37.0 · 7 ש׳ · סצנה
+### שוט 43 · סצנה 14 (השיבה הביתה) · 04:38.0 · 7 ש׳ · סצנה
 
 בשער: לפידים, הזקנים מתאספים. יהודית קוראת אליהם.
 
@@ -672,7 +672,7 @@ she calls out in Hebrew with lip-sync, elders rush toward her, 7 seconds, natura
 
 ---
 
-### שוט 44 · סצנה 14 (השיבה הביתה) · 04:44.0 · 6 ש׳ · סצנה
+### שוט 44 · סצנה 14 (השיבה הביתה) · 04:45.0 · 6 ש׳ · סצנה
 
 פני הזקנים ועוזיהו — תדהמה, ואז הבנה ושמחה.
 
@@ -687,7 +687,7 @@ faces react with astonishment then relief, slow push, 6 seconds, natural realist
 
 ---
 
-### שוט 45 · סצנה 15 (העיר שניצלה) · 04:50.0 · 7 ש׳ · פלאשבק
+### שוט 45 · סצנה 15 (העיר שניצלה) · 04:51.0 · 7 ש׳ · פלאשבק
 
 שחר מעל המחנה: אוהלים נטושים, חיילים בורחים מרחוק בבהלה (ללא אלימות).
 
@@ -702,7 +702,7 @@ distant figures flee across the valley, tents collapse, sunrise spreads, 7 secon
 
 ---
 
-### שוט 46 · סצנה 15 (העיר שניצלה) · 04:57.0 · 6 ש׳ · פלאשבק
+### שוט 46 · סצנה 15 (העיר שניצלה) · 04:58.0 · 6 ש׳ · פלאשבק
 
 אנשי העיר על החומות, מריעים, ילדים מרימים ידיים. יהודית ביניהם.
 
@@ -717,7 +717,7 @@ camera tracks along the wall, people cheer and embrace, 6 seconds, natural reali
 
 ---
 
-### שוט 47 · סצנה 15 (העיר שניצלה) · 05:03.0 · 6 ש׳ · פלאשבק
+### שוט 47 · סצנה 15 (העיר שניצלה) · 05:04.0 · 6 ש׳ · פלאשבק
 
 רחב: כל העיר באור זהוב. אנשים מרימים עיניים לשמיים בהודיה.
 
@@ -732,7 +732,7 @@ drone pulls back and up revealing the whole city bathed in gold, 6 seconds, natu
 
 ---
 
-### שוט 48 · סצנה 16 (מסר לדורות) · 05:09.0 · 6 ש׳ · עדות
+### שוט 48 · סצנה 16 (מסר לדורות) · 05:10.0 · 6 ש׳ · עדות
 
 בית בן ימינו: יד אישה מדליקה חנוכייה בחלון. על השולחן מאכלי חלב. (מסמן מעבר להווה.)
 
@@ -747,7 +747,7 @@ the hand lights the candles one by one, soft bokeh, gentle push-in, 6 seconds, n
 
 ---
 
-### שוט 49 · סצנה 16 (מסר לדורות) · 05:15.0 · 6 ש׳ · עדות
+### שוט 49 · סצנה 16 (מסר לדורות) · 05:16.0 · 6 ש׳ · עדות
 
 חזרה ליהודית בחדר הנר. היא מביטה ישר למצלמה.
 
@@ -762,7 +762,7 @@ she speaks to camera in Hebrew with accurate lip-sync, warm gaze, 6 seconds, nat
 
 ---
 
-### שוט 50 · סצנה 16 (מסר לדורות) · 05:21.0 · 8 ש׳ · עדות
+### שוט 50 · סצנה 16 (מסר לדורות) · 05:22.0 · 8 ש׳ · עדות
 
 יהודית ממשיכה, בביטחון ובחום.
 
@@ -777,7 +777,7 @@ continuous lip-synced Hebrew speech, slight lean forward, 8 seconds, natural rea
 
 ---
 
-### שוט 51 · סצנה 16 (מסר לדורות) · 05:29.0 · 9 ש׳ · עדות
+### שוט 51 · סצנה 16 (מסר לדורות) · 05:30.0 · 11 ש׳ · עדות
 
 יהודית מדברת בלהט שקט, ידיה על ליבה.
 
@@ -785,14 +785,14 @@ continuous lip-synced Hebrew speech, slight lean forward, 8 seconds, natural rea
 ```
 YEHUDIT (same woman in every shot: Jewish woman of about 38, noble calm face, olive skin, deep dark-brown almond eyes, straight dark eyebrows, small beauty mark under the left eye, gentle natural expression lines; hair FULLY covered by a deep-indigo wrapped head covering with a thin antique-gold woven border, covering all hair, ears and neck; long ink-blue wool dress with high closed neckline and long sleeves to the wrist, cream linen under-layer, antique-gold embroidered collar band; no makeup, only small plain gold earrings) speaking with quiet passion to camera, hand on her heart, candlelight, photorealistic historical drama film still, ancient Near East, Iron-Age stone architecture, shot on ARRI Alexa 35 with Cooke anamorphic lenses, natural film grain, realistic skin texture, 16:9, modest clothing on all characters, no text, no letters, no logos
 ```
-**תנועה (9s):**
+**תנועה (11s):**
 ```
-continuous lip-synced Hebrew speech, hand moves to her heart, static camera, 9 seconds, natural realistic motion, consistent face and costume
+continuous lip-synced Hebrew speech, hand moves to her heart, static camera, 11 seconds, natural realistic motion, consistent face and costume
 ```
 
 ---
 
-### שוט 52 · סצנה 16 (מסר לדורות) · 05:38.0 · 7 ש׳ · עדות
+### שוט 52 · סצנה 16 (מסר לדורות) · 05:41.0 · 7 ש׳ · עדות
 
 תקריב. מבט נוגע.
 
@@ -807,7 +807,7 @@ lip-synced Hebrew speech, eyes glisten, very slow push-in, 7 seconds, natural re
 
 ---
 
-### שוט 53 · סצנה 16 (מסר לדורות) · 05:45.0 · 6 ש׳ · עדות
+### שוט 53 · סצנה 16 (מסר לדורות) · 05:48.0 · 6 ש׳ · עדות
 
 חיוך. היא מסיטה מבט אל הנר. הלהבה ממלאת את המסך.
 
@@ -822,7 +822,7 @@ she finishes the line with lip-sync, turns to the flame, rack focus, flame fills
 
 ---
 
-### שוט 54 · סצנה 16 (מסר לדורות) · 05:51.0 · 6 ש׳ · כותרת
+### שוט 54 · סצנה 16 (מסר לדורות) · 05:54.0 · 6 ש׳ · כותרת
 
 כרטיס סיום על רקע להבה מטושטשת: "יהודית — כוחה של אישה אחת", ומתחת: "אמונה • אומץ • מסירות נפש".
 

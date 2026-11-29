@@ -63,6 +63,8 @@ for (const sc of SCENES) {
     for (const [who, text] of s.L) {
       const dur = avail * (text.length / totalChars);
       const cps = text.length / dur;
+      const wps = text.split(/\s+/).length / dur;
+      if (wps > 2.6) warnings.push(`שוט ${shotNo}: ${wps.toFixed(2)} מילים לשנייה — צפוף מדי לקריינות רגועה — "${text}"`);
       if (cps > MAX_CPS) warnings.push(`שוט ${shotNo}: קצב קריאה ${cps.toFixed(1)} תווים/שנייה — "${text}"`);
       const cue = { who, text, lines: wrap(text), start: ct, end: ct + dur, shot: shotNo };
       cues.push(cue); shot.cues.push(cue);
@@ -171,6 +173,28 @@ for (const c of cues) rec += `| ${String(++n).padStart(3, '0')} | ${c.shot} | ${
 rec += `\n## לפי דובר\n\n`;
 for (const w of order) rec += `### ${sp(w)} (${byWho[w].length})\n\n${byWho[w].map((c) => `- \`${mmss(c.start)}\` ${c.text}`).join('\n')}\n\n`;
 out('docs/05-recording-script.md', rec);
+
+// ---- קריינות: טקסט מדויק לקריאה ----
+const NOTES = require('../src/narration-notes.cjs');
+const missing = cues.filter((c) => !NOTES[c.text]).map((c) => c.text);
+if (missing.length) { console.error('שורות בלי הנחיית קריינות ב-src/narration-notes.cjs:\n  ' + missing.join('\n  ')); process.exit(1); }
+const unused = Object.keys(NOTES).filter((k) => !cues.some((c) => c.text === k));
+if (unused.length) warnings.push('הנחיות קריינות שאינן תואמות אף שורה: ' + unused.join(' / '));
+const plain = (r) => r.replace(/\s*\|\|\s*/g, '... ').replace(/\s*\|\s*/g, ' ').replace(/\.\.\.\s*$/, '').trim();
+const clean = (x) => x.replace(/ /g, ' ');
+let nar = `# טקסט הקריינות המדויק\n\nכל מה שנאמר בסרט, לפי הסדר. כל שורה מופיעה עם הרגע שבו היא מתחילה בסרטון ועם הזמן המרבי שעומד לרשותה, כך שהקריינות תתאים בדיוק לאנימטיק ולכתוביות.\n\n**סימנים:** \`|\` הפסקה קצרה (נשימה) · \`||\` הפסקה ארוכה (שנייה בערך) · הניקוד מופיע רק במילים שאפשר לטעות בהגייתן · את "ה׳" הוגים "השם".\n\n**קצב:** רגוע, בערך 2–2.5 מילים לשנייה. מותר לסיים לפני סוף החלון, לא אחריו. אם משפט יוצא ארוך יותר, מאריכים את השוט ב-\`src/film-data.cjs\` ומריצים את הבנייה מחדש.\n\n**איך מקליטים:** מקליטים כל שורה כקובץ נפרד, בשם לפי המספר (\`001.wav\`, \`002.wav\` וכו'). אפשר להקליט מול האנימטיק: הכתובית מופיעה בדיוק ברגע שבו השורה צריכה להתחיל.\n\n**דוברים:** יהודית (רוב הטקסט) · עוזיהו (גבר מבוגר) · הולופרנס (גבר, קר) · שומר · איש מן הקהל. הקולות הגבריים קצרים מאוד: ${cues.filter((c) => !['Y', 'VO', 'YD'].includes(c.who)).length} שורות בסך הכול.\n\n`;
+let curScene = 0;
+cues.forEach((c, i) => {
+  const sh = shots.find((x) => x.no === c.shot);
+  if (sh.scene !== curScene) { curScene = sh.scene; const sc = SCENES.find((x) => x.n === curScene); nar += `\n---\n\n## סצנה ${sc.n} · ${sc.title}\n\n`; }
+  const n = NOTES[c.text], win = (c.end - c.start).toFixed(1), w = c.text.split(/\s+/).length;
+  nar += `**${String(i + 1).padStart(3, '0')}** · \`${mmss(c.start)}\` · עד ${win} ש׳ · **${sp(c.who)}** · שוט ${c.shot}\n\n> ${clean(n.read)}\n\n*${n.dir}*\n\n`;
+});
+out('docs/07-narration.md', nar);
+// גרסת טקסט רציף: נוסח נקי לקריאה או ל-TTS, עם זמנים
+out('dist/narration.txt', cues.map((c, i) => `${String(i + 1).padStart(3, '0')}\t${mmss(c.start)}\t${(c.end - c.start).toFixed(1)}s\t${SPEAKERS[c.who]}\t${plain(clean(NOTES[c.text].read))}`).join('\n') + '\n');
+// רק יהודית, טקסט רציף בלי ניקוד — לקריאה חופשית
+out('dist/narration-yehudit-plain.txt', SCENES.map((sc) => `[סצנה ${sc.n} · ${sc.title}]\n` + cues.filter((c) => shots.find((x) => x.no === c.shot).scene === sc.n).map((c) => (['Y', 'VO', 'YD'].includes(c.who) ? '' : `(${SPEAKERS[c.who]}) `) + clean(c.text)).join('\n')).join('\n\n') + '\n');
 
 // ---- דוח ----
 const words = cues.reduce((a, c) => a + c.text.split(/\s+/).length, 0);
