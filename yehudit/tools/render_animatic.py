@@ -55,6 +55,15 @@ KB = {  # (z0, z1, x0, x1, y0, y1) — x,y במונחי מיקום יחסי 0..1
 def shot_clip(s, pan, idx):
     out = os.path.join(WORK, 'clips', f's{s["no"]:02d}.mp4'); os.makedirs(os.path.dirname(out), exist_ok=True)
     n = int(round(s['d'] * FPS))
+    if s.get('src'):
+        # קטע וידאו אמיתי: חיתוך, מתיחה לאורך השוט (עם אינטרפולציית תנועה כשמאטים), מסך מלא, בלי הקול המקורי
+        f, a, b = s['src']; seg = b - a; slow = s['d'] / seg
+        vf = f"trim={a}:{b},setpts=(PTS-STARTPTS)*{slow:.4f},scale={W}:{H}:flags=lanczos,setsar=1"
+        vf += f",minterpolate=fps={FPS}:mi_mode=mci:mc_mode=aobmc:vsbmc=1" if slow > 1.15 else f",fps={FPS}"
+        vf += ',format=yuv420p,tpad=stop_mode=clone:stop_duration=1'
+        run(['ffmpeg', '-y', '-i', os.path.join(ROOT, f), '-vf', vf, '-an', '-frames:v', str(n),
+             '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', out])
+        return out
     if s['kb'] == 'black':
         # שחור, ובשנייה האחרונה הנר (פאנל 13) מופיע ונעלם
         vf = (f"color=black:s={W}x{H}:r={FPS}:d={s['d']}[bg];[0:v]scale={W}:{PIC_H},format=yuv420p,"
@@ -245,7 +254,10 @@ def main():
     print('פאנלים...'); pan = panels()
     idx = {'last_story': [s for s in man['shots'] if s['kb'] != 'title'][-1]['no']}
     clips = []
+    only = {int(x) for x in os.environ.get('ONLY', '').split(',') if x}   # ONLY=17,34 — רינדור מחדש של שוטים מסוימים בלבד
     for s in man['shots']:
+        out = os.path.join(WORK, 'clips', f's{s["no"]:02d}.mp4')
+        if only and s['no'] not in only and os.path.exists(out): clips.append(out); continue
         print(f"  שוט {s['no']:02d}", end='\r', flush=True); clips.append(shot_clip(s, pan, idx))
     lst = os.path.join(WORK, 'clips.txt'); open(lst, 'w').write(''.join(f"file '{c}'\n" for c in clips))
     base = os.path.join(WORK, 'base.mp4'); run(['ffmpeg', '-y', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', base])

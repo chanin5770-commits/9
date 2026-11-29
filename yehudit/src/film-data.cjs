@@ -7,6 +7,7 @@
 //   d     משך בשניות
 //   t     סוג: 'עדות' (יהודית מדברת למצלמה), 'פלאשבק', 'סצנה' (דיאלוג), 'כותרת'
 //   p     מספר פאנל בסטוריבורד המקורי (לאנימטיק), kb — תנועת קן-ברנס באנימטיק
+//   src   (רשות) קטע וידאו אמיתי שמחליף את הפאנל באנימטיק: [קובץ, שנייה התחלה, שנייה סוף]
 //   v     תיאור חזותי (עברית)
 //   cam   מצלמה ועדשה
 //   sfx   סאונד ואפקטים
@@ -151,7 +152,7 @@ const SCENES = [
         L: [],
         img: `${CHAR.Y} walking through a parting crowd toward the elders, seen from behind then from the front, ${STYLE}`,
         mot: 'tracking shot following her through the crowd as people step aside' },
-      { d: 10, t: 'סצנה', p: 6, kb: 'push', v: 'יהודית עומדת מול עוזיהו והזקנים ומדברת בביטחון שקט.',
+      { d: 10, t: 'סצנה', p: 6, kb: 'push', src: ['footage/gemini-1-courtyard.mp4', 0, 10.0], v: 'יהודית עומדת מול עוזיהו והזקנים ומדברת בביטחון שקט.',
         cam: 'מדיום, זווית מעט נמוכה, 50 מ"מ', sfx: 'שקט מוחלט בכיכר',
         L: [['YD', 'אל תציבו לה׳ זמנים ותנאים!'], ['YD', 'הוא יכול להושיע אותנו בכל רגע.'], ['YD', 'אני בטוחה שיושיע אותנו.']],
         img: `${CHAR.Y} standing before the elders and ${CHAR.UZ}, speaking with quiet confidence, warm shaft of light on her, ${STYLE}`,
@@ -266,7 +267,7 @@ const SCENES = [
         L: [['VO', 'סיפרתי לעוזיהו את כל מה שאירע.'], ['UZ', 'יהודית, ה׳ עמך. אל תפחדי.']],
         img: `two-shot by torchlight of ${CHAR.Y} speaking quietly with ${CHAR.UZ}, he places his hand on his heart, ${STYLE}`,
         mot: 'quiet conversation, he answers in Hebrew with lip-sync, torch flicker' },
-      { d: 6, t: 'פלאשבק', p: 11, kb: 'zoom-far', v: 'יהודית על החומה, מביטה בכוכבים. משב רוח בצעיפה.',
+      { d: 6, t: 'פלאשבק', p: 11, kb: 'zoom-far', src: ['footage/gemini-3-night-feast.mp4', 3.85, 5.92], v: 'יהודית על החומה, מביטה בכוכבים. משב רוח בצעיפה.',
         cam: 'רחב, שמיים זרועי כוכבים', sfx: 'רוח לילה',
         L: [['VO', 'והבנתי — הישועה קרובה.']],
         img: `${CHAR.Y} standing on the city wall at night looking up at a sky full of stars, wind moving her head covering edge, ${STYLE}`,
@@ -329,7 +330,7 @@ const SCENES = [
         L: [['VO', 'יצאנו מן המחנה בשקט, ומיהרנו הביתה.']],
         img: `${CHAR.Y} and ${CHAR.MAID} hurrying uphill under moonlight, the maid clutching a basket covered with cloth, city walls above, ${STYLE}`,
         mot: 'tracking shot, the two women hurry up the path, cloaks moving' },
-      { d: 7, t: 'סצנה', p: 14, kb: 'push', v: 'בשער: לפידים, הזקנים מתאספים. יהודית קוראת אליהם.',
+      { d: 7, t: 'סצנה', p: 14, kb: 'push', src: ['footage/gemini-3-night-feast.mp4', 0, 3.75], v: 'בשער: לפידים, הזקנים מתאספים. יהודית קוראת אליהם.',
         cam: 'מדיום, 50 מ"מ', sfx: 'שער נפתח, קריאות',
         L: [['YD', 'פתחו את השער! הודו לה׳, כי לא עזב את עמו!']],
         img: `${CHAR.Y} at the torchlit city gate calling out to gathering elders and townspeople, ${STYLE}`,

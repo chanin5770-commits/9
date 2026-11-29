@@ -129,7 +129,7 @@ out('dist/work/animatic.ass', buildAss({ labels: true }));
 
 // ---- manifest ----
 out('dist/manifest.json', JSON.stringify({ total: TOTAL, scenes: SCENES.map(({ n, title, start, end, music }) => ({ n, title, start, end, music })),
-  shots: shots.map(({ no, scene, start, end, d, p, kb, t }) => ({ no, scene, start, end, d, p, kb, t })),
+  shots: shots.map(({ no, scene, start, end, d, p, kb, t, src }) => ({ no, scene, start, end, d, p, kb, t, src })),
   cues: cues.map(({ who, start, end }) => ({ who, start, end })) }, null, 1));
 
 // ---- תסריט ----

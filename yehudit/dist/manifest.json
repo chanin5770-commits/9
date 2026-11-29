@@ -283,7 +283,12 @@
    "d": 10,
    "p": 6,
    "kb": "push",
-   "t": "סצנה"
+   "t": "סצנה",
+   "src": [
+    "footage/gemini-1-courtyard.mp4",
+    0,
+    10
+   ]
   },
   {
    "no": 18,
@@ -453,7 +458,12 @@
    "d": 6,
    "p": 11,
    "kb": "zoom-far",
-   "t": "פלאשבק"
+   "t": "פלאשבק",
+   "src": [
+    "footage/gemini-3-night-feast.mp4",
+    3.85,
+    5.92
+   ]
   },
   {
    "no": 35,
@@ -543,7 +553,12 @@
    "d": 7,
    "p": 14,
    "kb": "push",
-   "t": "סצנה"
+   "t": "סצנה",
+   "src": [
+    "footage/gemini-3-night-feast.mp4",
+    0,
+    3.75
+   ]
   },
   {
    "no": 44,
