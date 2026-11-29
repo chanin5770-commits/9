@@ -72,6 +72,9 @@ tools/render_animatic.py   רינדור האנימטיק והפסקול
 docs/                      תסריט, דמויות, רשימת שוטים, פרומפטים, תסריט הקלטה, בדיקת איכות
 dist/yehudit-animatic.mp4  האנימטיק (1920×1080, 25fps, 6:00)
 dist/yehudit-score.flac    הפסקול הזמני
+dist/yehudit-mix.flac      הפסקול עם הקריינות (המוזיקה מונמכת ב-11dB מתחת לדיבור)
+assets/vo/                 הקלטת הקריינות, התמלול עם זמן לכל מילה
+src/vo-timing.json         איפה כל שורה בהקלטה ומתי היא נכנסת בסרט (tools/align_vo.py)
 dist/yehudit.srt / .ass    כתוביות
 dist/manifest.json         תזמון השוטים (לשימוש בכלים)
 assets/storyboard.png      הסטוריבורד המקורי

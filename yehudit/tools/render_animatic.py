@@ -247,10 +247,41 @@ def score(man):
     run(['ffmpeg', '-y', '-i', p, '-c:a', 'flac', flac]); os.remove(p)
     return flac
 
+def mix_vo(man, score_path, vo):
+    """מציב כל שורה מההקלטה בזמן שלה בסרט ומנמיך את המוזיקה מתחת לדיבור."""
+    import wave
+    rd = lambda p: np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'],
+                                                capture_output=True).stdout, '<i2').astype(np.float32) / 32768
+    mus = rd(score_path); rec = rd(os.path.join(ROOT, 'assets', 'vo', 'narration-full.wav'))
+    total = int(man['total'] * SR); mus = np.pad(mus, (0, max(0, total - len(mus))))[:total]
+    voice = np.zeros(total, np.float32); speech = np.zeros(total, np.float32)
+    for v in vo:
+        a, b = (int(x * SR) for x in v['src']); seg = rec[a:b].copy()
+        f = min(int(0.02 * SR), len(seg) // 4)                     # מניעת קליקים בקצוות
+        seg[:f] *= np.linspace(0, 1, f); seg[-f:] *= np.linspace(1, 0, f)
+        i = int(v['at'] * SR); j = min(total, i + len(seg))
+        voice[i:j] += seg[:j - i]; speech[i:j] = 1
+    # מעטפת הנמכה: ‎-11dB תחת דיבור, כניסה 0.25 ש׳ לפני ויציאה איטית אחרי
+    k = int(0.35 * SR); env = np.convolve(speech, np.ones(k) / k, 'same'); env = np.clip(env * 3, 0, 1)
+    env = np.roll(env, -int(0.1 * SR))
+    gain = 1 - env * (1 - 10 ** (-11 / 20))
+    vpk = np.abs(voice).max() or 1
+    mix = mus * gain * 0.85 + voice * (0.89 / vpk)
+    mix *= 0.95 / max(1e-9, np.abs(mix).max())
+    st = np.stack([mix, mix], 1)
+    tmp = os.path.join(WORK, 'mix.wav')
+    with wave.open(tmp, 'wb') as w:
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((st * 32767).astype('<i2').tobytes())
+    out = os.path.join(DIST, 'yehudit-mix.flac'); run(['ffmpeg', '-y', '-i', tmp, '-c:a', 'flac', out]); os.remove(tmp)
+    return out
+
 def main():
     run(['node', os.path.join(ROOT, 'tools', 'build.cjs')])
     man = json.load(open(os.path.join(DIST, 'manifest.json')))
     print('פסקול...'); wav = score(man)
+    vo_json = os.path.join(ROOT, 'src', 'vo-timing.json')
+    if os.path.exists(vo_json):
+        print('קריינות...'); wav = mix_vo(man, wav, json.load(open(vo_json)))
     print('פאנלים...'); pan = panels()
     idx = {'last_story': [s for s in man['shots'] if s['kb'] != 'title'][-1]['no']}
     clips = []

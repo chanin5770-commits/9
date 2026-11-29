@@ -76,6 +76,17 @@ for (const sc of SCENES) {
   sc.end = t;
 }
 const TOTAL = t;
+// אם קיימת הקלטה מותאמת (tools/align_vo.py), הכתוביות של יהודית עוברות לזמנים האמיתיים של הקול
+const VO_FILE = path.join(ROOT, 'src', 'vo-timing.json');
+if (fs.existsSync(VO_FILE)) {
+  const vo = JSON.parse(fs.readFileSync(VO_FILE, 'utf8'));
+  for (const v of vo) {
+    const c = cues[v.cue - 1];
+    if (!c || c.text.replace(/\u00a0/g, ' ') !== v.text.replace(/\u00a0/g, ' ').replace(/[\u0591-\u05C7]/g, '') && !['Y', 'VO', 'YD'].includes(c.who)) continue;
+    c.start = v.at; c.end = Math.max(v.end + 0.25, v.at + 1.0);
+  }
+  for (let i = 0; i + 1 < cues.length; i++) if (cues[i].end > cues[i + 1].start - 0.05) cues[i].end = cues[i + 1].start - 0.05;
+}
 if (TOTAL < 300 || TOTAL > 360) warnings.push(`אורך כולל ${TOTAL} שניות — מחוץ לטווח 5–6 דקות`);
 if (shots.length < 45 || shots.length > 60) warnings.push(`מספר שוטים ${shots.length} — מחוץ לטווח 45–60`);
 
