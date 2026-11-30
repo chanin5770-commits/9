@@ -23,17 +23,17 @@ def shot(kind, src, t0, t1, tr='flash', td=0.5, **kw):
     SH.append(dict(kind=kind, src=src, t0=t0, t1=t1, tr=tr, td=td, **kw))
 
 T = dict(g=B(30.02), queen=B(36.18), girim=B(61.86), gamba=B(86.89), gezer=B(100.12), exp=B(112.97),
-         abc=B(137.81), together=B(148.14), ch3=B(152.16), reel=B(176.94), final=B(195.95))
+         abc=B(137.81), together=B(148.14), ch3=B(152.16), reel=B(176.94), final=B(189.61))
 
 # 1 intro
 shot('intro', None, 0.0, T['queen'], tr=None)
 # 2 queen
-q = [('0057', 42.48), ('0060', 47.22), ('0072', 51.95), ('0059', 56.70)]
+q = [('0057', 42.48), ('0060', 48.80), ('0072', 55.10), ('0059', 61.86)]
 t = T['queen']
 for i, (n, te) in enumerate(q):
-    shot('card', n, t, B(te), tr=['iris', 'wipe', 'zoom', 'whip'][i], yaw0=[8, -8, 7, -7][i])
-    t = B(te)
-shot('card', '0076', t, T['girim'], tr='flash', yaw0=7)
+    te = T['girim'] if i == 3 else B(te)
+    shot('card', n, t, te, tr=['iris', 'wipe', 'zoom', 'whip'][i], yaw0=[8, -8, 7, -7][i])
+    t = te
 # 3 girim
 shot('title', 'girim', T['girim'], B(64.62), tr='flash')
 gir = [('card', '0078', 69.35), ('card', '0096', 72.5), ('full', '0092', 74.9), ('full', '0088', 77.3),
@@ -66,17 +66,11 @@ shot('full43', '0082', B(143.0), T['together'], tr='wipe', z=True, small=True)
 shot('video', '0079', T['together'], T['ch3'], tr='flash', rate=0.5, off=0.0, slow=True)
 shot('video', '0084', T['ch3'], B(161.9), tr='flash', rate=1.0, off=0.0)
 for i, (k, n, te) in enumerate([('full43', '0069', 165.05), ('full43', '0065', 168.2), ('full43', '0071', 171.4),
-                                 ('card', '0099', 174.5), ('card', '0060', T['reel'])]):
+                                 ('card', '0099', 174.5), ('full', '0093', T['reel'])]):
     shot(k, n, t if i else B(161.9), B(te), tr=['zoom', 'whip', 'wipe', 'iris', 'zoom'][i], yaw0=(6 if i % 2 else -6), z=(i % 2 == 1))
     t = B(te)
 # 7 reel + final
-reel = ['0057', '0072', '0059', '0064', '0078', '0083', '0081', '0076', '0069', '0062', '0060', '0067']
-t = T['reel']
-for i, n in enumerate(reel):
-    te = T['final'] if i == len(reel) - 1 else B(T['reel'] + 1.5789 * (i + 1))
-    k = 'full43' if n in ('0069', '0062') else 'card'
-    shot(k, n, t, te, tr=['flash', 'zoom', 'whip', 'wipe'][i % 4], td=0.35, yaw0=(6 if i % 2 else -6), z=(i % 2 == 0), reel=True)
-    t = te
+shot('collage', None, T['reel'], T['final'], tr='flash', td=0.5)
 shot('final', '0067', T['final'], DUR + 1, tr='flash', td=0.8)
 
 # ---------------------------------------------------------------- text events
@@ -124,11 +118,11 @@ BURSTS = [Burst(T['g'], W / 2, 560, n=110, speed=1300, life=1.8, seed=11, size=(
           Burst(T['gamba'], W / 2, 520, n=70, speed=1000, life=1.5, seed=15),
           Burst(T['gezer'], W / 2, 520, n=70, speed=1000, life=1.5, seed=16),
           Burst(T['ch3'], W / 2, H / 2, n=80, speed=1200, life=1.6, seed=17),
-          Burst(T['reel'], W / 2, H / 2, n=80, speed=1200, life=1.6, seed=18),
+          Burst(T['reel'], W / 2, H / 2, n=80, speed=1200, life=1.6, seed=18), Burst(T['reel'] + 9.2, W / 2, H / 2, n=90, speed=1200, life=1.6, seed=28),
           Burst(B(139.0), 0, 0, n=1, speed=1, life=0.01, seed=19)]
 for tb in [B(140.2), B(153.0), B(171.7), B(113.6)]:
     BURSTS.append(Burst(tb, W / 2, CAP_Y, n=40, speed=650, life=1.2, seed=int(tb * 10)))
-CONF = [Confetti(T['final'] - 0.1, n=320, seed=21, life=9), Confetti(B(204.08), n=260, seed=22, life=6, burst_from=(W / 2, H + 30)),
+CONF = [Confetti(T['final'] - 0.1, n=320, seed=21, life=9), Confetti(B(195.95), n=220, seed=25, life=8), Confetti(B(204.08), n=260, seed=22, life=6, burst_from=(W / 2, H + 30)),
         Confetti(T['g'], n=120, seed=23, life=5, burst_from=(W / 2, H + 30)), Confetti(T['reel'], n=200, seed=24, life=6)]
 
 # ---------------------------------------------------------------- cached assets
@@ -497,13 +491,45 @@ def r_final(sh, t):
         l = t - t0; spr = TS(*key)
         if shim: spr = shimmer(spr, ((l - 1.0) / 2.4) % 1.0) if l > 1.0 else spr
         over_c(img, spr, cx, cy, scale=(0.4 + 0.6 * ease_back(l / 0.6)) * (1 + 0.012 * beat_pulse(t)), alpha=min(1, l / 0.2))
-    show(('אודיה', 250, 'gold', False, F_TITLE, True), B(197.5), 1340, 330, True)
-    show(('מלכת האות ג׳', 132, 'white', False, F_TITLE, True), B(199.1), 1340, 530)
-    show(('כל הכבוד', 120, 'gold', False, F_TITLE, True), B(201.5), 1340, 720)
-    show(('למלכה שלנו!', 120, 'gold', False, F_TITLE, True), B(202.3), 1340, 870, True)
+    show(('אודיה', 250, 'gold', False, F_TITLE, True), B(191.2), 1340, 330, True)
+    show(('מלכת האות ג׳', 132, 'white', False, F_TITLE, True), B(192.8), 1340, 530)
+    show(('כל הכבוד', 120, 'gold', False, F_TITLE, True), B(195.95), 1340, 720)
+    show(('למלכה שלנו!', 120, 'gold', False, F_TITLE, True), B(196.75), 1340, 870, True)
     return img
 
-RENDER = dict(card=r_card, full=r_full, full43=r_full43, video=r_video, title=r_title, intro=r_intro, final=r_final)
+COLLAGE = ['0057', '0060', '0072', '0059', '0078', '0096', '0092', '0088', '0097', '0064', '0086', '0083',
+           '0100', '0102', '0101', '0058', '0063', '0070', '0073', '0062', '0068', '0077', '0075', '0081',
+           '0082', '0069', '0065', '0071']
+@functools.lru_cache(maxsize=40)
+def polaroid(n):
+    return make_card(photo(n), 300, 250, border=10, radius=14, frame='white')
+
+def r_collage(sh, t):
+    lt = t - sh['t0']; dur = sh['t1'] - sh['t0']
+    img = magic_bg().copy()
+    img += rays(t, W / 2, H / 2, 5)[..., None] * C('fff0f8') * 0.3
+    ambient(img, t, dust=0.8, bokeh=1.0)
+    r = np.random.default_rng(42)
+    order = r.permutation(len(COLLAGE)); rots = r.uniform(-9, 9, len(COLLAGE)); jit = r.uniform(-18, 18, (len(COLLAGE), 2))
+    cam = 1.0 + 0.06 * lt / dur
+    for slot, idx in enumerate(order):
+        n = COLLAGE[idx]; col, row = slot % 7, slot // 7
+        x = 210 + col * 250 + (row % 2) * 40 + jit[slot, 0]; y = 165 + row * 250 + jit[slot, 1]
+        x = W / 2 + (x - W / 2) * cam; y = H / 2 + (y - H / 2) * cam
+        t_in = 0.2 + slot * 0.39474 * 0.75  # land on half-beats... spread over ~8.5s
+        u = (lt - t_in) / 0.55
+        if u < 0: continue
+        e = ease_back(u, 1.4)
+        fx, fy = (W / 2 + (x - W / 2) * 3.2, -400) if slot % 2 else (W + 400, H / 2 + (y - H / 2) * 3)
+        px, py = fx + (x - fx) * e, fy + (y - fy) * e
+        over_c(img, polaroid(n), px, py, scale=0.62 * cam * (1.4 - 0.4 * min(1, e)), rot=rots[slot] + 40 * (1 - min(1, e)), alpha=min(1, u * 3))
+    cr = crown(); cp = ease_back((lt - 9.2) / 0.8)
+    if lt > 9.2:
+        add(img, scaled(dot_spr, 900), W / 2, H / 2, C('fff0f8'), 0.55 * min(1, (lt - 9.2) / 0.6))
+        over_c(img, cr, W / 2, H / 2, scale=1.1 * max(0.01, cp), alpha=min(1, (lt - 9.2) / 0.2), rot=3 * math.sin(lt * 2))
+    return img
+
+RENDER = dict(collage=r_collage, card=r_card, full=r_full, full43=r_full43, video=r_video, title=r_title, intro=r_intro, final=r_final)
 
 # ---------------------------------------------------------------- transitions
 def transition(kind, A, Bf, p, t):
