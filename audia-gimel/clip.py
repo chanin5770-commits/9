@@ -16,6 +16,8 @@ def bar_pulse(t, k=5.0, phase_ref=30.023):
     return math.exp(-ph * k)
 
 DUR = 213.95
+V = H > W
+def vv(h, v): return v if V else h
 
 # ---------------------------------------------------------------- shots
 SH = []
@@ -86,19 +88,26 @@ def TS(text, size, style='gold', plaque=False, path=F_TITLE, hl=True):
             seg = out[y:y + p.shape[0], x:x + p.shape[1]]; a = p[..., 3:4]
             seg[...] = seg * (1 - a) + p
             y += p.shape[0] + gap
-        return add_plaque(out, padx=60, pady=20) if plaque else out
-    return text_sprite(text, size=size, path=path, style=style, plaque=plaque, hl=hl)
+        return fit(add_plaque(out, padx=60, pady=20) if plaque else out)
+    return fit(text_sprite(text, size=size, path=path, style=style, plaque=plaque, hl=hl))
+
+def fit(spr, maxw=None):
+    maxw = maxw or W - 70
+    if spr.shape[1] > maxw:
+        k = maxw / spr.shape[1]
+        spr = cv2.resize(spr, (int(spr.shape[1] * k), int(spr.shape[0] * k)), interpolation=cv2.INTER_AREA)
+    return spr
 
 TXT = []
 def txt(t0, t1, text, size, cx, cy, style='gold', anim='pop', plaque=False, path=F_TITLE, shim=False, hl=True, out='fade'):
     TXT.append(dict(t0=t0, t1=t1, key=(text, size, style, plaque, path, hl), cx=cx, cy=cy, anim=anim, shim=shim, out=out))
 
-CAP_Y = 968
+CAP_Y = vv(968, 1590)
 # scene 2 title
-txt(B(37.0), B(47.0), 'אודיה', 210, W / 2, 800, 'gold', 'pop', shim=True)
-txt(B(38.6), B(47.0), 'מלכת האות ג׳', 112, W / 2, 965, 'white', 'rtl')
+txt(B(37.0), B(47.0), 'אודיה', 210, W / 2, vv(800, 1440), 'gold', 'pop', shim=True)
+txt(B(38.6), B(47.0), 'מלכת האות ג׳', 112, W / 2, vv(965, 1610), 'white', 'rtl')
 # girim
-txt(B(65.0), B(72.3), 'קישטנו את הגן בגירים צבעוניים\nונהנינו מאוד!', 74, W / 2, CAP_Y - 50, 'white', 'pop', plaque=True, path=F_ALT)
+txt(B(65.0), B(72.3), 'קישטנו את הגן בגירים צבעוניים\nונהנינו מאוד!', vv(74, 66), W / 2, CAP_Y - vv(50, 30), 'white', 'pop', plaque=True, path=F_ALT)
 # experiences captions
 txt(B(113.6), B(118.9), 'איזו מלכה מתוקה!', 92, W / 2, CAP_Y, 'white', 'pop', plaque=True, path=F_ALT)
 txt(B(119.6), B(124.2), 'כמה כיף ללמוד ולגלות!', 92, W / 2, CAP_Y, 'white', 'pop', plaque=True, path=F_ALT)
@@ -111,12 +120,13 @@ txt(B(171.7), B(176.6), 'חגיגה של האות ג׳!', 96, W / 2, CAP_Y, 'whi
 LABELS = [(B(64.62), T['gamba'], 'ג׳ – גירים'), (B(89.65), T['gezer'], 'ג׳ – גמבה'), (B(102.5), T['exp'], 'ג׳ – גזר')]
 
 # ---------------------------------------------------------------- global FX events
-BURSTS = [Burst(T['g'], W / 2, 560, n=110, speed=1300, life=1.8, seed=11, size=(24, 90), ring=True),
+GY = vv(560, 1000)
+BURSTS = [Burst(T['g'], W / 2, GY, n=110, speed=1300, life=1.8, seed=11, size=(24, 90), ring=True),
           Burst(T['queen'] + 0.05, W / 2, H / 2, n=70, speed=1100, life=1.4, seed=12),
-          Burst(B(37.0), W / 2, 800, n=50, speed=700, life=1.3, seed=13),
-          Burst(T['girim'], W / 2, 520, n=70, speed=1000, life=1.5, seed=14),
-          Burst(T['gamba'], W / 2, 520, n=70, speed=1000, life=1.5, seed=15),
-          Burst(T['gezer'], W / 2, 520, n=70, speed=1000, life=1.5, seed=16),
+          Burst(B(37.0), W / 2, vv(800, 1440), n=50, speed=700, life=1.3, seed=13),
+          Burst(T['girim'], W / 2, vv(520, 1000), n=70, speed=1000, life=1.5, seed=14),
+          Burst(T['gamba'], W / 2, vv(520, 1000), n=70, speed=1000, life=1.5, seed=15),
+          Burst(T['gezer'], W / 2, vv(520, 1000), n=70, speed=1000, life=1.5, seed=16),
           Burst(T['ch3'], W / 2, H / 2, n=80, speed=1200, life=1.6, seed=17),
           Burst(T['reel'], W / 2, H / 2, n=80, speed=1200, life=1.6, seed=18), Burst(T['reel'] + 9.2, W / 2, H / 2, n=90, speed=1200, life=1.6, seed=28),
           Burst(B(139.0), 0, 0, n=1, speed=1, life=0.01, seed=19)]
@@ -129,8 +139,13 @@ CONF = [Confetti(T['final'] - 0.1, n=320, seed=21, life=9), Confetti(B(195.95), 
 @functools.lru_cache(maxsize=8)
 def card_for(name, small=False, final=False):
     img = photo(name)
-    if final: return make_card(img, 640, 780, border=18)
     ih, iw = img.shape[:2]
+    if V:
+        if final: return make_card(img, 680, 800, border=18)
+        if small: return make_card(img, 860, 900)
+        if iw > ih: return make_card(img, 960, 900)
+        return make_card(img, 900, 1150)
+    if final: return make_card(img, 640, 780, border=18)
     if small: return make_card(img, 1150, 780)
     if iw > ih: return make_card(img, 1250, 860)
     return make_card(img, 1200, 880)
@@ -185,7 +200,7 @@ def gate_assets():
         for x in range(-off, W * SS, 240 * SS):
             d.line([(x, row), (x, row + 90 * SS)], fill=(255, 225, 238, 70), width=3 * SS)
     hole = Image.new('L', (W * SS, H * SS), 0); hd = ImageDraw.Draw(hole)
-    ax0, ax1, ay = 300, 1620, 470
+    ax0, ax1, ay = vv(300, 90), vv(1620, 990), vv(470, 520)
     hd.rectangle([ax0 * SS, ay * SS, ax1 * SS, H * SS], fill=255)
     hd.ellipse([ax0 * SS, 60 * SS, ax1 * SS, (ay * 2 - 60) * SS], fill=255)
     # gold trims
@@ -281,12 +296,13 @@ def r_card(sh, t):
     sc = 0.96 + 0.06 * ease(u)
     if sh.get('bounce'): sc += 0.025 * beat_pulse(t, 9)
     if sh.get('reel'): sc += 0.02 * beat_pulse(t, 8)
-    cy = H / 2 + 8 - 14 * (u - 0.5)
-    if sh.get('small'): cy = H / 2 + 75
+    cy = vv(H / 2 + 8, 900) - 14 * (u - 0.5)
+    if sh.get('small'): cy = vv(H / 2 + 75, 1060)
     perspective_place(img, card, W / 2, cy, scale=sc, yaw=yaw, pitch=2.5 * math.sin(u * 3.1), roll=0.6 * (1 - 2 * u) * np.sign(y0))
     return img
 
 def r_full(sh, t, src=None):
+    if V: return r_card(sh, t)
     n = sh['src']; u = shot_u(sh, t)
     img = full_src(n)
     kb = sh.get('kb')
@@ -299,6 +315,7 @@ def r_full(sh, t, src=None):
 
 def r_full43(sh, t):
     # 4:3 landscape: shown full-bleed but keep heads -> focal toward top third
+    if V: return r_card(sh, t)
     n = sh['src']; u = shot_u(sh, t)
     img = full_src(n)
     z0, z1 = (1.0, 1.06) if sh.get('z', True) else (1.06, 1.0)
@@ -308,13 +325,13 @@ def r_full43(sh, t):
     return out
 
 _vcache = {}
-def vframe(name, idx):
+def vframe(name, idx, size=None):
     d = f'{S}/vframes/{name}'
     nfr = len(os.listdir(d)) if name not in _vcache else _vcache[name]
     _vcache[name] = nfr
     idx = int(min(max(idx, 0), nfr - 1)) + 1
     im = cv2.imread(f'{d}/{idx:05d}.jpg')[..., ::-1].astype(np.float32) / 255
-    im = cv2.resize(im, (W, H), interpolation=cv2.INTER_CUBIC)
+    im = cv2.resize(im, size or (W, H), interpolation=cv2.INTER_CUBIC)
     bl = cv2.GaussianBlur(im, (0, 0), 1.6)
     im = np.clip(im * 1.45 - bl * 0.45, 0, 1)
     return im
@@ -324,6 +341,13 @@ def r_video(sh, t):
     fps_src = 60 if sh.get('slow') else 30
     idx = (t - sh['t0'] + sh.get('off', 0)) * fps_src * sh.get('rate', 1.0)
     if sh.get('slow'): idx = (t - sh['t0']) * 30  # 60fps interpolated frames played at 30 => 0.5x
+    if V:
+        fr = vframe(n, idx, (1000, 562))
+        img = blur_bg(fr)
+        ambient(img, t, dust=0.5, bokeh=1.0)
+        card = make_card(fr, 1000, 562)
+        perspective_place(img, card, W / 2, 900, scale=0.98 + 0.04 * u, yaw=3 * (1 - 2 * u))
+        return img
     out = vframe(n, idx)
     s = 1.02 + 0.04 * u
     M = cv2.getRotationMatrix2D((W / 2, H / 2), 0, s); out = cv2.warpAffine(out, M, (W, H), borderMode=cv2.BORDER_REFLECT)
@@ -353,11 +377,11 @@ def chalk_tex():
 def r_title(sh, t):
     k = sh['src']; lt = t - sh['t0']
     img = magic_bg().copy()
-    img += rays(t, W / 2, 420, 8)[..., None] * C('fff0f8') * 0.35
+    img += rays(t, W / 2, vv(420, 760), 8)[..., None] * C('fff0f8') * 0.35
     float_letters(img, t, 0.12)
     if k == 'girim':
         # colour clouds + chalk strokes drawn progressively
-        for i, (cx, cy, col) in enumerate([(380, 300, C('8fd3ff')), (1550, 260, C('ffe27a')), (300, 850, C('a6e3a1')), (1600, 820, C('c9a7ff'))]):
+        for i, (cx, cy, col) in enumerate([(380 * W / 1920, 300 * H / 1080, C('8fd3ff')), (1550 * W / 1920, 260 * H / 1080, C('ffe27a')), (300 * W / 1920, 850 * H / 1080, C('a6e3a1')), (1600 * W / 1920, 820 * H / 1080, C('c9a7ff'))]):
             a = ease((lt - 0.1 * i) / 0.8) * 0.35
             add(img, scaled(dot_spr, 700), cx, cy, col, a)
         layer = np.zeros((H, W), np.float32); cl = np.zeros((H, W, 3), np.float32)
@@ -378,12 +402,12 @@ def r_title(sh, t):
     ip = ease_back(lt / 0.6)
     bob = -abs(math.sin(math.pi * ((t - 30.023) / 0.39474))) * 26 if k == 'gamba' else 10 * math.sin(lt * 3)
     rot = 8 * math.sin(lt * 6) if k == 'gamba' else 0
-    over_c(img, ic, W / 2, 330 + bob, scale=0.2 + 0.8 * ip, alpha=min(1, lt / 0.25), rot=rot)
+    over_c(img, ic, W / 2, vv(330, 700) + bob, scale=0.2 + 0.8 * ip, alpha=min(1, lt / 0.25), rot=rot)
     title = {'girim': 'ג׳ – גירים', 'gamba': 'ג׳ – גמבה', 'gezer': 'ג׳ – גזר'}[k]
     spr = TS(title, 190, 'gold')
     tp = ease_back((lt - 0.25) / 0.55)
     spr2 = shimmer(spr, ((lt - 0.8) / 1.2) % 1.0) if lt > 0.8 else spr
-    over_c(img, spr2, W / 2, 700, scale=0.5 + 0.5 * tp + 0.02 * beat_pulse(t), alpha=min(1, max(0, (lt - 0.25) / 0.2)))
+    over_c(img, spr2, W / 2, vv(700, 1100), scale=0.5 + 0.5 * tp + 0.02 * beat_pulse(t), alpha=min(1, max(0, (lt - 0.25) / 0.2)))
     return img
 
 def r_intro(sh, t):
@@ -402,21 +426,21 @@ def r_intro(sh, t):
             uu = (t - 26.0 - (i % 7) * 0.12) / (tg - 26.0 - 0.3)
             if 0 < uu < 1:
                 rr = 950 * (1 - ease_in(uu) ** 0.8)
-                add(img, scaled(sparkle_spr, 50 + 20 * (i % 3)), W / 2 + math.cos(a) * rr, 560 + math.sin(a) * rr * 0.6, SPK_COLS[i % 3], 0.9)
+                add(img, scaled(sparkle_spr, 50 + 20 * (i % 3)), W / 2 + math.cos(a) * rr * vv(1, 0.6), GY + math.sin(a) * rr * vv(0.6, 1), SPK_COLS[i % 3], 0.9)
         if t < tg:
             k = ease((t - 28.0) / (tg - 28.0))
-            add(img, scaled(dot_spr, 200 + 500 * k), W / 2, 560, C('fff0f8'), 0.8 * k)
+            add(img, scaled(dot_spr, 200 + 500 * k), W / 2, GY, C('fff0f8'), 0.8 * k)
     if t >= tg:
         lt = t - tg
-        img += rays(t * 1.5, W / 2, 560, 12)[..., None] * C('ffd6ea') * (0.55 + 0.15 * bar_pulse(t))
-        add(img, scaled(dot_spr, 1100), W / 2, 560, C('ff9ccb'), 0.55)
+        img += rays(t * 1.5, W / 2, GY, 12)[..., None] * C('ffd6ea') * (0.55 + 0.15 * bar_pulse(t))
+        add(img, scaled(dot_spr, 1100), W / 2, GY, C('ff9ccb'), 0.55)
         g = TS('ג׳', 560, 'gold')
         p = ease_back(lt / 0.7, 2.2)
         sc = (0.2 + 0.8 * p) * (1 + 0.035 * beat_pulse(t, 6))
         gg = shimmer(g, ((lt - 1.0) / 1.6) % 1.0) if lt > 1.0 else g
-        over_c(img, gg, W / 2, 600, scale=sc, alpha=min(1, lt / 0.15))
+        over_c(img, gg, W / 2, GY + 40, scale=sc, alpha=min(1, lt / 0.15))
         cr = crown(); cp = ease_out((lt - 0.4) / 0.9)
-        over_c(img, cr, W / 2, -220 + 450 * cp, scale=0.9, alpha=min(1, max(0, (lt - 0.4) / 0.3)), rot=4 * math.sin(lt * 2.2))
+        over_c(img, cr, W / 2, -220 + vv(450, 830) * cp, scale=0.9, alpha=min(1, max(0, (lt - 0.4) / 0.3)), rot=4 * math.sin(lt * 2.2))
     # text sequence
     def show(text_key, t0, t1, cx, cy, anim='pop'):
         if t < t0 - 0.01 or t > t1 + 0.6: return
@@ -427,12 +451,12 @@ def r_intro(sh, t):
         else:
             sc = 0.5 + 0.5 * ease_back(lt / 0.5)
         over_c(img, spr, cx, cy - 30 * ease((t - t1) / 0.5), scale=sc, alpha=a)
-    show(('למדנו את האותיות', 130, 'white', False, F_TITLE, True), B(10.27), B(17.9), W / 2, 330)
-    show(('א׳', 330, 'gold', False, F_TITLE, False), B(12.25), B(17.9), 1180, 640)
-    show(('ב׳', 330, 'gold', False, F_TITLE, False), B(13.85), B(17.9), 740, 640)
-    show(('...', 200, 'gold', False, F_TITLE, False), B(15.4), B(17.9), 430, 690)
-    show(('ועכשיו הגיעה תורה', 130, 'white', False, F_TITLE, True), B(18.9), B(26.6), W / 2, 400, 'rtl')
-    show(('של האות...', 150, 'white', False, F_TITLE, True), B(21.0), B(26.6), W / 2, 600, 'rtl')
+    show(('למדנו את האותיות', 130, 'white', False, F_TITLE, True), B(10.27), B(17.9), W / 2, vv(330, 640))
+    show(('א׳', 330, 'gold', False, F_TITLE, False), B(12.25), B(17.9), vv(1180, 760), vv(640, 960))
+    show(('ב׳', 330, 'gold', False, F_TITLE, False), B(13.85), B(17.9), vv(740, 330), vv(640, 960))
+    show(('...', 200, 'gold', False, F_TITLE, False), B(15.4), B(17.9), vv(430, 540), vv(690, 1230))
+    show(('ועכשיו הגיעה תורה', 130, 'white', False, F_TITLE, True), B(18.9), B(26.6), W / 2, vv(400, 800), 'rtl')
+    show(('של האות...', 150, 'white', False, F_TITLE, True), B(21.0), B(26.6), W / 2, vv(600, 1000), 'rtl')
     # gates on top
     if t < 11.2:
         layer = gate_layer(t)
@@ -447,7 +471,7 @@ def r_intro(sh, t):
         a = layer[..., 3:4]; img = img * (1 - a) + layer[..., :3]
         if t < 4.6:
             # sparkles sweeping over closed gates
-            add(img, scaled(sparkle_spr, 120), 300 + (t / 4.6) * 1320, 300 + 40 * math.sin(t * 2), WHITE, 0.9)
+            add(img, scaled(sparkle_spr, 120), vv(300, 90) + (t / 4.6) * vv(1320, 900), 300 + 40 * math.sin(t * 2), WHITE, 0.9)
     # fade in from black only first 1.2s
     if t < 1.2: img = img * ease(t / 1.2) + C('fff0f6') * (1 - ease(t / 1.2))
     return img
@@ -477,24 +501,24 @@ def final_card():
 def r_final(sh, t):
     lt = t - sh['t0']
     img = magic_bg().copy()
-    img += rays(t, 620, 520, 5)[..., None] * C('fff0f8') * 0.45
+    img += rays(t, vv(620, W / 2), vv(520, 700), 5)[..., None] * C('fff0f8') * 0.45
     float_letters(img, t, 0.12)
     ambient(img, t, dust=1.0, bokeh=1.0)
     card = final_card()
     p = ease_out(lt / 1.2)
-    perspective_place(img, card, 600, 575 + 30 * (1 - p), scale=0.85 + 0.15 * p + 0.01 * math.sin(lt * 1.3),
+    perspective_place(img, card, vv(600, W / 2), vv(575, 700) + 30 * (1 - p), scale=0.85 + 0.15 * p + 0.01 * math.sin(lt * 1.3),
                       yaw=12 * (1 - p) + 2.5 * math.sin(lt * 0.6), pitch=1.5 * math.sin(lt * 0.5))
     cr = crown(); cp = ease_back((lt - 0.6) / 0.8)
-    over_c(img, cr, 600, 95 + 6 * math.sin(lt * 2), scale=0.62 * max(0.01, cp), alpha=min(1, max(0, (lt - 0.6) / 0.2)), rot=3 * math.sin(lt * 1.7))
+    over_c(img, cr, vv(600, W / 2), vv(95, 225) + 6 * math.sin(lt * 2), scale=0.62 * max(0.01, cp), alpha=min(1, max(0, (lt - 0.6) / 0.2)), rot=3 * math.sin(lt * 1.7))
     def show(key, t0, cx, cy, shim=False):
         if t < t0: return
         l = t - t0; spr = TS(*key)
         if shim: spr = shimmer(spr, ((l - 1.0) / 2.4) % 1.0) if l > 1.0 else spr
         over_c(img, spr, cx, cy, scale=(0.4 + 0.6 * ease_back(l / 0.6)) * (1 + 0.012 * beat_pulse(t)), alpha=min(1, l / 0.2))
-    show(('אודיה', 250, 'gold', False, F_TITLE, True), B(191.2), 1340, 330, True)
-    show(('מלכת האות ג׳', 132, 'white', False, F_TITLE, True), B(192.8), 1340, 530)
-    show(('כל הכבוד', 120, 'gold', False, F_TITLE, True), B(195.95), 1340, 720)
-    show(('למלכה שלנו!', 120, 'gold', False, F_TITLE, True), B(196.75), 1340, 870, True)
+    show(('אודיה', 250, 'gold', False, F_TITLE, True), B(191.2), vv(1340, W / 2), vv(330, 1300), True)
+    show(('מלכת האות ג׳', 132, 'white', False, F_TITLE, True), B(192.8), vv(1340, W / 2), vv(530, 1460))
+    show(('כל הכבוד', 120, 'gold', False, F_TITLE, True), B(195.95), vv(1340, W / 2), vv(720, 1590))
+    show(('למלכה שלנו!', 120, 'gold', False, F_TITLE, True), B(196.75), vv(1340, W / 2), vv(870, 1710), True)
     return img
 
 COLLAGE = ['0057', '0060', '0072', '0059', '0078', '0096', '0092', '0088', '0097', '0064', '0086', '0083',
@@ -513,8 +537,13 @@ def r_collage(sh, t):
     order = r.permutation(len(COLLAGE)); rots = r.uniform(-9, 9, len(COLLAGE)); jit = r.uniform(-18, 18, (len(COLLAGE), 2))
     cam = 1.0 + 0.06 * lt / dur
     for slot, idx in enumerate(order):
-        n = COLLAGE[idx]; col, row = slot % 7, slot // 7
-        x = 210 + col * 250 + (row % 2) * 40 + jit[slot, 0]; y = 165 + row * 250 + jit[slot, 1]
+        n = COLLAGE[idx]
+        if V:
+            col, row = slot % 4, slot // 4
+            x = 160 + col * 255 + (row % 2) * 25 - 12 + jit[slot, 0]; y = 300 + row * 215 + jit[slot, 1]
+        else:
+            col, row = slot % 7, slot // 7
+            x = 210 + col * 250 + (row % 2) * 40 + jit[slot, 0]; y = 165 + row * 250 + jit[slot, 1]
         x = W / 2 + (x - W / 2) * cam; y = H / 2 + (y - H / 2) * cam
         t_in = 0.2 + slot * 0.39474 * 0.75  # land on half-beats... spread over ~8.5s
         u = (lt - t_in) / 0.55
@@ -592,7 +621,7 @@ def overlays(img, t):
     for t0, t1, lab in LABELS:
         if t0 - 0.2 <= t <= t1:
             a = min(1, (t - t0 + 0.2) / 0.4) * (1 - ease((t - (t1 - 0.3)) / 0.3))
-            over_c(img, TS(lab, 64, 'gold', True, F_TITLE, True), W - 250, 92, alpha=a)
+            over_c(img, TS(lab, 64, 'gold', True, F_TITLE, True), vv(W - 250, W / 2), vv(92, 215), alpha=a)
     for e in TXT:
         if e['t0'] <= t <= e['t1'] + 0.45:
             spr = TS(*e['key']); lt = t - e['t0']
@@ -609,17 +638,21 @@ def overlays(img, t):
             ti = 138.0 + i * 0.5 if i < 10 else 143.0 + (i - 10) * 0.417
             if t < ti: continue
             lt = t - ti
-            row = 0 if i < 11 else 1
-            j = i if i < 11 else i - 11
-            x = W - 150 - j * 160 - (80 if row else 0); y = 95 + row * 120
+            if V:
+                row, j = i // 8, i % 8
+                x = W - 90 - j * 128 - (64 if row == 2 else 0); y = 250 + row * 112
+            else:
+                row = 0 if i < 11 else 1
+                j = i if i < 11 else i - 11
+                x = W - 150 - j * 160 - (80 if row else 0); y = 95 + row * 120
             hl = ch == 'ג'
-            size = 100
+            size = vv(100, 92)
             spr = letter_sprite(ch, size, hl)
             sc = 0.3 + 0.7 * ease_back(lt / 0.4)
             if hl:
                 big = math.exp(-max(0, lt - 0.3) * 1.2)
                 sc *= 1 + 1.4 * big * ease(lt / 0.3)
-                y += 260 * big * ease(lt / 0.3); x += (W / 2 - x) * big * ease(lt / 0.3)
+                y += vv(260, 330) * big * ease(lt / 0.3); x += (W / 2 - x) * big * ease(lt / 0.3)
             over_c(img, spr, x, y, scale=sc, alpha=min(1, lt / 0.15) * fade)
     for b in BURSTS: b.draw(img, t)
     for c in CONF: c.draw(img, t)
@@ -629,7 +662,7 @@ def overlays(img, t):
         img[:] = img * (1 - k) + C('fff0f6') * k
     return img
 
-BURSTS.append(Burst(B(139.0), W / 2, 95 + 260, n=60, speed=900, life=1.4, seed=31))
+BURSTS.append(Burst(B(139.0), W / 2, vv(95 + 260, 250 + 330), n=60, speed=900, life=1.4, seed=31))
 
 def frame(t):
     img = base_frame(t)

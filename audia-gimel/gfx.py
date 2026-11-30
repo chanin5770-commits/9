@@ -3,7 +3,7 @@ import os, math, json, functools
 import numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
 
-W, H, FPS = 1920, 1080, 30
+W, H, FPS = (1080, 1920, 30) if os.environ.get('VERT') == '1' else (1920, 1080, 30)
 S = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MEDIA = S + '/media'
 FONTS = S + '/fonts'

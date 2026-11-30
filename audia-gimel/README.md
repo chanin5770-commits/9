@@ -11,3 +11,5 @@ python3 clip.py shots                 # list the shots
 python3 clip.py still OUTDIR 30 66    # still frames at the given seconds
 python3 clip.py chunk 0 6418 out.mp4  # render a range of frames
 ```
+
+Portrait story version (1080×1920): `VERT=1 python3 clip.py chunk ...`
