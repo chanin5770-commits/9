@@ -1,0 +1,635 @@
+# אודיה – מלכת האות ג׳ : timeline + frame renderer
+import sys, os, math, json, functools, subprocess
+import numpy as np, cv2
+from gfx import *
+
+BEATS = np.array(json.load(open(S + '/beats.json'))['beats'])
+def B(t):
+    return float(BEATS[np.argmin(np.abs(BEATS - t))])
+def beat_pulse(t, k=7.0):
+    i = np.searchsorted(BEATS, t) - 1
+    if i < 0: return 0.0
+    return math.exp(-(t - BEATS[i]) * k)
+def bar_pulse(t, k=5.0, phase_ref=30.023):
+    bar = 4 * 0.39474
+    ph = ((t - phase_ref) % bar)
+    return math.exp(-ph * k)
+
+DUR = 213.95
+
+# ---------------------------------------------------------------- shots
+SH = []
+def shot(kind, src, t0, t1, tr='flash', td=0.5, **kw):
+    SH.append(dict(kind=kind, src=src, t0=t0, t1=t1, tr=tr, td=td, **kw))
+
+T = dict(g=B(30.02), queen=B(36.18), girim=B(61.86), gamba=B(86.89), gezer=B(100.12), exp=B(112.97),
+         abc=B(137.81), together=B(148.14), ch3=B(152.16), reel=B(176.94), final=B(195.95))
+
+# 1 intro
+shot('intro', None, 0.0, T['queen'], tr=None)
+# 2 queen
+q = [('0057', 42.48), ('0060', 47.22), ('0072', 51.95), ('0059', 56.70)]
+t = T['queen']
+for i, (n, te) in enumerate(q):
+    shot('card', n, t, B(te), tr=['iris', 'wipe', 'zoom', 'whip'][i], yaw0=[8, -8, 7, -7][i])
+    t = B(te)
+shot('card', '0076', t, T['girim'], tr='flash', yaw0=7)
+# 3 girim
+shot('title', 'girim', T['girim'], B(64.62), tr='flash')
+gir = [('card', '0078', 69.35), ('card', '0096', 72.5), ('full', '0092', 74.9), ('full', '0088', 77.3),
+       ('full', '0097', 79.65), ('full', '0089', 82.0), ('full', '0094', 84.5), ('full', '0098', T['gamba'])]
+t = B(64.62)
+trs = ['iris', 'wipe', 'whip', 'zoom', 'wipe', 'whip', 'flash', 'zoom']
+for i, (k, n, te) in enumerate(gir):
+    te = B(te); shot(k, n, t, te, tr=trs[i], yaw0=(-7 if i % 2 else 7), z=(i % 2 == 0)); t = te
+# 4 gamba
+shot('title', 'gamba', T['gamba'], B(89.65), tr='flash')
+shot('card', '0064', B(89.65), B(95.18), tr='iris', yaw0=-7, bounce=True)
+shot('full', '0086', B(95.18), T['gezer'], tr='wipe', kb=dict(z0=1.02, z1=1.55, cx=0.43, cy=0.88))
+# 5 gezer
+shot('title', 'gezer', T['gezer'], B(102.5), tr='flash')
+shot('card', '0083', B(102.5), B(106.45), tr='iris', yaw0=7)
+shot('full', '0100', B(106.45), B(108.8), tr='whip', z=True)
+shot('full', '0102', B(108.8), B(110.9), tr='zoom', z=False)
+shot('card', '0101', B(110.9), T['exp'], tr='wipe', yaw0=-6)
+# 6 experiences
+shot('video', '0085', T['exp'], B(124.4), tr='flash', rate=1.0, off=0.0)
+mont = [('card', '0058'), ('card', '0063'), ('card', '0070'), ('card', '0073'), ('full43', '0062'),
+        ('card', '0068'), ('full43', '0077'), ('full43', '0075')]
+t = B(124.4)
+ends = [B(124.4 + 1.5789 * (i + 1)) for i in range(4)] + [B(132.3), B(134.15), B(136.0), T['abc']]
+trs = ['flash', 'whip', 'whip', 'whip', 'zoom', 'wipe', 'whip', 'zoom']
+for i, ((k, n), te) in enumerate(zip(mont, ends)):
+    shot(k, n, t, te, tr=trs[i], td=(0.32 if i < 4 else 0.45), yaw0=(-6 if i % 2 else 6), z=(i % 2 == 0)); t = te
+shot('card', '0081', T['abc'], B(143.0), tr='iris', yaw0=6, small=True)
+shot('full43', '0082', B(143.0), T['together'], tr='wipe', z=True, small=True)
+shot('video', '0079', T['together'], T['ch3'], tr='flash', rate=0.5, off=0.0, slow=True)
+shot('video', '0084', T['ch3'], B(161.9), tr='flash', rate=1.0, off=0.0)
+for i, (k, n, te) in enumerate([('full43', '0069', 165.05), ('full43', '0065', 168.2), ('full43', '0071', 171.4),
+                                 ('card', '0099', 174.5), ('card', '0060', T['reel'])]):
+    shot(k, n, t if i else B(161.9), B(te), tr=['zoom', 'whip', 'wipe', 'iris', 'zoom'][i], yaw0=(6 if i % 2 else -6), z=(i % 2 == 1))
+    t = B(te)
+# 7 reel + final
+reel = ['0057', '0072', '0059', '0064', '0078', '0083', '0081', '0076', '0069', '0062', '0060', '0067']
+t = T['reel']
+for i, n in enumerate(reel):
+    te = T['final'] if i == len(reel) - 1 else B(T['reel'] + 1.5789 * (i + 1))
+    k = 'full43' if n in ('0069', '0062') else 'card'
+    shot(k, n, t, te, tr=['flash', 'zoom', 'whip', 'wipe'][i % 4], td=0.35, yaw0=(6 if i % 2 else -6), z=(i % 2 == 0), reel=True)
+    t = te
+shot('final', '0067', T['final'], DUR + 1, tr='flash', td=0.8)
+
+# ---------------------------------------------------------------- text events
+@functools.lru_cache(None)
+def TS(text, size, style='gold', plaque=False, path=F_TITLE, hl=True):
+    if '\n' in text:
+        parts = [text_sprite(l, size=size, path=path, style=style, plaque=False, hl=hl) for l in text.split('\n')]
+        gap = -int(size * 0.25)
+        w = max(p.shape[1] for p in parts); h = sum(p.shape[0] for p in parts) + gap * (len(parts) - 1)
+        out = np.zeros((h, w, 4), np.float32); y = 0
+        for p in parts:
+            x = (w - p.shape[1]) // 2
+            seg = out[y:y + p.shape[0], x:x + p.shape[1]]; a = p[..., 3:4]
+            seg[...] = seg * (1 - a) + p
+            y += p.shape[0] + gap
+        return add_plaque(out, padx=60, pady=20) if plaque else out
+    return text_sprite(text, size=size, path=path, style=style, plaque=plaque, hl=hl)
+
+TXT = []
+def txt(t0, t1, text, size, cx, cy, style='gold', anim='pop', plaque=False, path=F_TITLE, shim=False, hl=True, out='fade'):
+    TXT.append(dict(t0=t0, t1=t1, key=(text, size, style, plaque, path, hl), cx=cx, cy=cy, anim=anim, shim=shim, out=out))
+
+CAP_Y = 968
+# scene 2 title
+txt(B(37.0), B(47.0), 'אודיה', 210, W / 2, 800, 'gold', 'pop', shim=True)
+txt(B(38.6), B(47.0), 'מלכת האות ג׳', 112, W / 2, 965, 'white', 'rtl')
+# girim
+txt(B(65.0), B(72.3), 'קישטנו את הגן בגירים צבעוניים\nונהנינו מאוד!', 74, W / 2, CAP_Y - 50, 'white', 'pop', plaque=True, path=F_ALT)
+# experiences captions
+txt(B(113.6), B(118.9), 'איזו מלכה מתוקה!', 92, W / 2, CAP_Y, 'white', 'pop', plaque=True, path=F_ALT)
+txt(B(119.6), B(124.2), 'כמה כיף ללמוד ולגלות!', 92, W / 2, CAP_Y, 'white', 'pop', plaque=True, path=F_ALT)
+txt(B(140.2), B(147.9), 'חגיגה של האות ג׳!', 96, W / 2, CAP_Y, 'white', 'pop', plaque=True, path=F_ALT)
+txt(B(153.0), B(157.6), 'איזו מלכה מתוקה!', 92, W / 2, CAP_Y, 'white', 'pop', plaque=True, path=F_ALT)
+txt(B(158.6), B(161.6), 'כמה כיף ללמוד ולגלות!', 92, W / 2, CAP_Y, 'white', 'pop', plaque=True, path=F_ALT)
+txt(B(171.7), B(176.6), 'חגיגה של האות ג׳!', 96, W / 2, CAP_Y, 'white', 'pop', plaque=True, path=F_ALT)
+
+# persistent scene labels (top-right, RTL corner)
+LABELS = [(B(64.62), T['gamba'], 'ג׳ – גירים'), (B(89.65), T['gezer'], 'ג׳ – גמבה'), (B(102.5), T['exp'], 'ג׳ – גזר')]
+
+# ---------------------------------------------------------------- global FX events
+BURSTS = [Burst(T['g'], W / 2, 560, n=110, speed=1300, life=1.8, seed=11, size=(24, 90), ring=True),
+          Burst(T['queen'] + 0.05, W / 2, H / 2, n=70, speed=1100, life=1.4, seed=12),
+          Burst(B(37.0), W / 2, 800, n=50, speed=700, life=1.3, seed=13),
+          Burst(T['girim'], W / 2, 520, n=70, speed=1000, life=1.5, seed=14),
+          Burst(T['gamba'], W / 2, 520, n=70, speed=1000, life=1.5, seed=15),
+          Burst(T['gezer'], W / 2, 520, n=70, speed=1000, life=1.5, seed=16),
+          Burst(T['ch3'], W / 2, H / 2, n=80, speed=1200, life=1.6, seed=17),
+          Burst(T['reel'], W / 2, H / 2, n=80, speed=1200, life=1.6, seed=18),
+          Burst(B(139.0), 0, 0, n=1, speed=1, life=0.01, seed=19)]
+for tb in [B(140.2), B(153.0), B(171.7), B(113.6)]:
+    BURSTS.append(Burst(tb, W / 2, CAP_Y, n=40, speed=650, life=1.2, seed=int(tb * 10)))
+CONF = [Confetti(T['final'] - 0.1, n=320, seed=21, life=9), Confetti(B(204.08), n=260, seed=22, life=6, burst_from=(W / 2, H + 30)),
+        Confetti(T['g'], n=120, seed=23, life=5, burst_from=(W / 2, H + 30)), Confetti(T['reel'], n=200, seed=24, life=6)]
+
+# ---------------------------------------------------------------- cached assets
+@functools.lru_cache(maxsize=8)
+def card_for(name, small=False, final=False):
+    img = photo(name)
+    if final: return make_card(img, 640, 780, border=18)
+    ih, iw = img.shape[:2]
+    if small: return make_card(img, 1150, 780)
+    if iw > ih: return make_card(img, 1250, 860)
+    return make_card(img, 1200, 880)
+
+@functools.lru_cache(maxsize=8)
+def bg_for(name):
+    return blur_bg(photo(name))
+
+@functools.lru_cache(maxsize=4)
+def full_src(name):
+    img = photo(name)
+    ih, iw = img.shape[:2]
+    s = 2200 / max(ih * W / H, iw)  # keep moderate resolution
+    return cv2.resize(img, (int(iw * s * 1.0), int(ih * s * 1.0)), interpolation=cv2.INTER_AREA) if s < 1 else img
+
+@functools.lru_cache(None)
+def crown():
+    return crown_sprite(380)
+
+@functools.lru_cache(None)
+def icon(k):
+    return {'girim': icon_chalk, 'gamba': icon_pepper, 'gezer': icon_carrot}[k](360)
+
+@functools.lru_cache(None)
+def letters_spr():
+    out = []
+    for ch in 'אבגדהוזחטיכלמנסעפצקרשת':
+        f, s, _ = text_masks(ch, F_TITLE, 120, 2, hl_chars='')
+        ys, xs = np.where(f > 0.01); f = f[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        out.append(np.pad(f, 6))
+    return out
+
+ABC = 'אבגדהוזחטיכלמנסעפצקרשת'
+
+@functools.lru_cache(maxsize=30)
+def letter_sprite(ch, size, hl):
+    return text_sprite(ch, size=size, style='gold', hl=hl, glow=size // 5)
+
+# ---------------------------------------------------------------- gates (intro)
+@functools.lru_cache(None)
+def gate_assets():
+    # wall with arch cut-out
+    SS = 2
+    wall = Image.new('RGBA', (W * SS, H * SS), (0, 0, 0, 0))
+    g = (vgrad(H * SS, W * SS, [(0, C('f7b6d2')), (0.5, C('e78bb5')), (1, C('b44a80'))]) * 255).astype(np.uint8)
+    wall = Image.fromarray(np.dstack([g, np.full(g.shape[:2], 255, np.uint8)]), 'RGBA')
+    d = ImageDraw.Draw(wall)
+    # brick pattern
+    for row in range(0, H * SS, 90 * SS):
+        d.line([(0, row), (W * SS, row)], fill=(255, 225, 238, 90), width=3 * SS)
+        off = (row // (90 * SS)) % 2 * 120 * SS
+        for x in range(-off, W * SS, 240 * SS):
+            d.line([(x, row), (x, row + 90 * SS)], fill=(255, 225, 238, 70), width=3 * SS)
+    hole = Image.new('L', (W * SS, H * SS), 0); hd = ImageDraw.Draw(hole)
+    ax0, ax1, ay = 300, 1620, 470
+    hd.rectangle([ax0 * SS, ay * SS, ax1 * SS, H * SS], fill=255)
+    hd.ellipse([ax0 * SS, 60 * SS, ax1 * SS, (ay * 2 - 60) * SS], fill=255)
+    # gold trims
+    for k, (wid, col) in enumerate([(26, (184, 134, 11, 255)), (16, (255, 222, 120, 255)), (5, (255, 248, 220, 255))]):
+        e = 18 + k * 0
+        d.arc([(ax0 - e) * SS, (60 - e) * SS, (ax1 + e) * SS, (ay * 2 - 60 + e) * SS], 180, 360, fill=col, width=wid * SS)
+        d.line([((ax0 - e) * SS, ay * SS), ((ax0 - e) * SS, H * SS)], fill=col, width=wid * SS)
+        d.line([((ax1 + e) * SS, ay * SS), ((ax1 + e) * SS, H * SS)], fill=col, width=wid * SS)
+    wall.putalpha(Image.fromarray(255 - np.asarray(hole)))
+    wall = wall.resize((W, H), Image.LANCZOS)
+    wall_p = pil_rgba(wall)
+    cr = crown(); h, w = cr.shape[:2]
+    cr2 = cv2.resize(cr, (int(w * 0.62), int(h * 0.62)), interpolation=cv2.INTER_AREA)
+    over_np(wall_p, cr2[max(0, cr2.shape[0] - 160):], W // 2 - cr2.shape[1] // 2, 0) if False else None
+    # door sprite
+    dw, dh = (ax1 - ax0) // 2, H - 60
+    door = Image.new('RGBA', (dw * SS, dh * SS)); dd = ImageDraw.Draw(door)
+    gg = (vgrad(dh * SS, dw * SS, [(0, C('fff3f8')), (0.5, C('fbd3e4')), (1, C('f0a8c8'))]) * 255).astype(np.uint8)
+    door = Image.fromarray(np.dstack([gg, np.full(gg.shape[:2], 255, np.uint8)]), 'RGBA'); dd = ImageDraw.Draw(door)
+    def R(x0, y0, x1, y1, **k): dd.rounded_rectangle([x0 * SS, y0 * SS, x1 * SS, y1 * SS], **k)
+    R(40, 460, dw - 40, 700, radius=30 * SS, outline=(212, 160, 30, 255), width=10 * SS)
+    R(40, 740, dw - 40, dh - 50, radius=30 * SS, outline=(212, 160, 30, 255), width=10 * SS)
+    R(60, 480, dw - 60, 680, radius=22 * SS, outline=(255, 236, 170, 255), width=4 * SS)
+    R(60, 760, dw - 60, dh - 70, radius=22 * SS, outline=(255, 236, 170, 255), width=4 * SS)
+    for cx, cy in [(dw / 2, 580), (dw / 2, 880)]:
+        r = 46; dd.ellipse([(cx - r) * SS, (cy - r) * SS, (cx + r) * SS, (cy + r) * SS], fill=(255, 205, 225, 255), outline=(212, 160, 30, 255), width=8 * SS)
+        r = 16; dd.ellipse([(cx - r) * SS, (cy - r) * SS, (cx + r) * SS, (cy + r) * SS], fill=(236, 48, 140, 255))
+    dd.line([(dw * SS - 3 * SS, 0), (dw * SS - 3 * SS, dh * SS)], fill=(184, 134, 11, 255), width=6 * SS)
+    door = door.resize((dw, dh), Image.LANCZOS)
+    dl = pil_rgba(door)
+    # handle on inner edge
+    for y0 in (640,):
+        cv2.circle(dl, (dw - 60, y0), 22, (0.96, 0.78, 0.3, 1.0), -1, lineType=cv2.LINE_AA)
+        cv2.circle(dl, (dw - 66, y0 - 6), 7, (1, 1, 0.9, 1.0), -1, lineType=cv2.LINE_AA)
+    # crowns on upper door section
+    c3 = cv2.resize(cr, (int(w * 0.55), int(h * 0.55)), interpolation=cv2.INTER_AREA)
+    dlc = dl.copy(); over_np(dlc, c3, dw // 2 - c3.shape[1] // 2, 250)
+    dr = dlc[:, ::-1].copy()
+    return wall_p, dlc, dr, (ax0, ax1, 60)
+
+def gate_layer(t):
+    wall, dl, dr, (ax0, ax1, top) = gate_assets()
+    layer = np.zeros((H, W, 4), np.float32)
+    th = math.radians(100 * ease((t - 4.6) / 4.4))
+    dw, dh = dl.shape[1], dl.shape[0]
+    f = 1500.0
+    for side in (0, 1):
+        spr = dl if side == 0 else dr
+        z = dw * math.sin(th); k = f / (f + z)
+        cy = top + dh / 2
+        if side == 0:
+            hx = ax0; fx = ax0 + dw * math.cos(th) * k
+            quad = [[hx, top], [fx, cy + (top - cy) * k], [fx, cy + (top + dh - cy) * k], [hx, top + dh]]
+        else:
+            hx = ax1; fx = ax1 - dw * math.cos(th) * k
+            quad = [[fx, cy + (top - cy) * k], [hx, top], [hx, top + dh], [fx, cy + (top + dh - cy) * k]]
+        if abs(quad[1][0] - quad[0][0]) < 2: continue
+        src = np.array([[0, 0], [dw, 0], [dw, dh], [0, dh]], np.float32)
+        M = cv2.getPerspectiveTransform(src, np.array(quad, np.float32))
+        wsp = cv2.warpPerspective(spr, M, (W, H), flags=cv2.INTER_LINEAR)
+        shade = 1 - 0.45 * math.sin(th)
+        wsp[..., :3] *= shade
+        a = wsp[..., 3:4]; layer *= (1 - a); layer += wsp
+    a = wall[..., 3:4]; layer *= (1 - a); layer += wall
+    return layer
+
+def float_letters(img, t, alpha=0.18):
+    sp = letters_spr(); r = np.random.default_rng(5)
+    n = 24
+    xs = r.uniform(0, W, n); vy = r.uniform(-50, -20, n); ph = r.uniform(0, 6.28, n); sc = r.uniform(0.5, 1.2, n); ids = r.integers(0, 22, n)
+    y0 = r.uniform(0, H, n)
+    for i in range(n):
+        s = sp[ids[i]]
+        if sc[i] != 1: s = cv2.resize(s, (int(s.shape[1] * sc[i]), int(s.shape[0] * sc[i])))
+        x = xs[i] + 30 * math.sin(t * 0.5 + ph[i]); y = (y0[i] + vy[i] * t) % (H + 200) - 100
+        add(img, s, x, y, WHITE, alpha * (0.6 + 0.4 * math.sin(t + ph[i])))
+
+# ---------------------------------------------------------------- shot renderers
+def shot_u(sh, t):
+    a = sh['t0'] - sh['td'] / 2; b = sh['t1'] + 0.5 / 2
+    return float(np.clip((t - a) / max(0.1, b - a), 0, 1))
+
+def r_card(sh, t):
+    n = sh['src']; u = shot_u(sh, t)
+    img = bg_for(n).copy()
+    s = 1.0 + 0.05 * u
+    if abs(s - 1) > 1e-3:
+        M = cv2.getRotationMatrix2D((W / 2, H / 2), 0, s); img = cv2.warpAffine(img, M, (W, H), borderMode=cv2.BORDER_REFLECT)
+    ambient(img, t, dust=0.5, bokeh=1.0)
+    card = card_for(n, small=sh.get('small', False))
+    y0 = sh.get('yaw0', 7)
+    yaw = y0 * (1 - 2 * ease(u)) * 0.9
+    sc = 0.96 + 0.06 * ease(u)
+    if sh.get('bounce'): sc += 0.025 * beat_pulse(t, 9)
+    if sh.get('reel'): sc += 0.02 * beat_pulse(t, 8)
+    cy = H / 2 + 8 - 14 * (u - 0.5)
+    if sh.get('small'): cy = H / 2 + 75
+    perspective_place(img, card, W / 2, cy, scale=sc, yaw=yaw, pitch=2.5 * math.sin(u * 3.1), roll=0.6 * (1 - 2 * u) * np.sign(y0))
+    return img
+
+def r_full(sh, t, src=None):
+    n = sh['src']; u = shot_u(sh, t)
+    img = full_src(n)
+    kb = sh.get('kb')
+    if kb: out = kenburns(img, ease(u), **kb)
+    elif sh.get('z', True): out = kenburns(img, u, 1.0, 1.09, dx=0.6)
+    else: out = kenburns(img, u, 1.09, 1.0, dx=-0.6)
+    out = pink_vignette(out, 0.45)
+    ambient(out, t, dust=0.45, bokeh=0.4)
+    return out
+
+def r_full43(sh, t):
+    # 4:3 landscape: shown full-bleed but keep heads -> focal toward top third
+    n = sh['src']; u = shot_u(sh, t)
+    img = full_src(n)
+    z0, z1 = (1.0, 1.06) if sh.get('z', True) else (1.06, 1.0)
+    out = kenburns(img, u, z0, z1, dx=0.4, cy=0.42)
+    out = pink_vignette(out, 0.45)
+    ambient(out, t, dust=0.45, bokeh=0.4)
+    return out
+
+_vcache = {}
+def vframe(name, idx):
+    d = f'{S}/vframes/{name}'
+    nfr = len(os.listdir(d)) if name not in _vcache else _vcache[name]
+    _vcache[name] = nfr
+    idx = int(min(max(idx, 0), nfr - 1)) + 1
+    im = cv2.imread(f'{d}/{idx:05d}.jpg')[..., ::-1].astype(np.float32) / 255
+    im = cv2.resize(im, (W, H), interpolation=cv2.INTER_CUBIC)
+    bl = cv2.GaussianBlur(im, (0, 0), 1.6)
+    im = np.clip(im * 1.45 - bl * 0.45, 0, 1)
+    return im
+
+def r_video(sh, t):
+    n = sh['src']; u = shot_u(sh, t)
+    fps_src = 60 if sh.get('slow') else 30
+    idx = (t - sh['t0'] + sh.get('off', 0)) * fps_src * sh.get('rate', 1.0)
+    if sh.get('slow'): idx = (t - sh['t0']) * 30  # 60fps interpolated frames played at 30 => 0.5x
+    out = vframe(n, idx)
+    s = 1.02 + 0.04 * u
+    M = cv2.getRotationMatrix2D((W / 2, H / 2), 0, s); out = cv2.warpAffine(out, M, (W, H), borderMode=cv2.BORDER_REFLECT)
+    out = pink_vignette(out, 0.4)
+    ambient(out, t, dust=0.4, bokeh=0.3)
+    return out
+
+def chalk_strokes(seed=3, n=16):
+    r = np.random.default_rng(seed)
+    cols = [C('ff8cc6'), C('8fd3ff'), C('ffe27a'), C('a6e3a1'), C('c9a7ff'), C('ffb07a')]
+    strokes = []
+    for i in range(n):
+        x, y = r.uniform(-100, W + 100), r.uniform(-50, H + 50)
+        a = r.uniform(0, 6.28); pts = []
+        for k in range(40):
+            a += r.uniform(-0.25, 0.25); x += math.cos(a) * 28; y += math.sin(a) * 28; pts.append((x, y))
+        strokes.append((np.array(pts, np.float32), cols[i % len(cols)], int(r.uniform(16, 30)), r.uniform(0, 0.5)))
+    return strokes
+CHALK = chalk_strokes()
+@functools.lru_cache(None)
+def chalk_tex():
+    r = np.random.default_rng(9)
+    n = r.uniform(0.35, 1.0, (H // 2, W // 2)).astype(np.float32)
+    n = cv2.resize(n, (W, H), interpolation=cv2.INTER_NEAREST)
+    return n
+
+def r_title(sh, t):
+    k = sh['src']; lt = t - sh['t0']
+    img = magic_bg().copy()
+    img += rays(t, W / 2, 420, 8)[..., None] * C('fff0f8') * 0.35
+    float_letters(img, t, 0.12)
+    if k == 'girim':
+        # colour clouds + chalk strokes drawn progressively
+        for i, (cx, cy, col) in enumerate([(380, 300, C('8fd3ff')), (1550, 260, C('ffe27a')), (300, 850, C('a6e3a1')), (1600, 820, C('c9a7ff'))]):
+            a = ease((lt - 0.1 * i) / 0.8) * 0.35
+            add(img, scaled(dot_spr, 700), cx, cy, col, a)
+        layer = np.zeros((H, W), np.float32); cl = np.zeros((H, W, 3), np.float32)
+        for pts, col, wd, d0 in CHALK:
+            p = ease((lt - d0) / 1.4)
+            m = int(len(pts) * p)
+            if m < 2: continue
+            mk = np.zeros((H, W), np.uint8)
+            cv2.polylines(mk, [pts[:m].astype(np.int32)], False, 255, wd, lineType=cv2.LINE_AA)
+            mf = mk.astype(np.float32) / 255
+            cl += mf[..., None] * col; layer = np.maximum(layer, mf)
+        tex = chalk_tex()
+        a = (layer * tex * 0.55)[..., None]
+        img = img * (1 - a) + np.clip(cl, 0, 1) * a
+    ambient(img, t, dust=0.8, bokeh=0.8)
+    # icon
+    ic = icon(k)
+    ip = ease_back(lt / 0.6)
+    bob = -abs(math.sin(math.pi * ((t - 30.023) / 0.39474))) * 26 if k == 'gamba' else 10 * math.sin(lt * 3)
+    rot = 8 * math.sin(lt * 6) if k == 'gamba' else 0
+    over_c(img, ic, W / 2, 330 + bob, scale=0.2 + 0.8 * ip, alpha=min(1, lt / 0.25), rot=rot)
+    title = {'girim': 'ג׳ – גירים', 'gamba': 'ג׳ – גמבה', 'gezer': 'ג׳ – גזר'}[k]
+    spr = TS(title, 190, 'gold')
+    tp = ease_back((lt - 0.25) / 0.55)
+    spr2 = shimmer(spr, ((lt - 0.8) / 1.2) % 1.0) if lt > 0.8 else spr
+    over_c(img, spr2, W / 2, 700, scale=0.5 + 0.5 * tp + 0.02 * beat_pulse(t), alpha=min(1, max(0, (lt - 0.25) / 0.2)))
+    return img
+
+def r_intro(sh, t):
+    img = magic_bg().copy()
+    glow_k = ease((t - 5.0) / 4.0)
+    img += rays(t, W / 2, H / 2, 7)[..., None] * C('fff4fa') * (0.25 + 0.5 * glow_k)
+    float_letters(img, t, 0.16)
+    ambient(img, t, dust=1.0, bokeh=1.0)
+    # big G reveal
+    tg = T['g']
+    if t >= 26.0:
+        # converging sparkles
+        n = 46
+        for i in range(n):
+            a = i * 2.39996 + t * 0.6
+            uu = (t - 26.0 - (i % 7) * 0.12) / (tg - 26.0 - 0.3)
+            if 0 < uu < 1:
+                rr = 950 * (1 - ease_in(uu) ** 0.8)
+                add(img, scaled(sparkle_spr, 50 + 20 * (i % 3)), W / 2 + math.cos(a) * rr, 560 + math.sin(a) * rr * 0.6, SPK_COLS[i % 3], 0.9)
+        if t < tg:
+            k = ease((t - 28.0) / (tg - 28.0))
+            add(img, scaled(dot_spr, 200 + 500 * k), W / 2, 560, C('fff0f8'), 0.8 * k)
+    if t >= tg:
+        lt = t - tg
+        img += rays(t * 1.5, W / 2, 560, 12)[..., None] * C('ffd6ea') * (0.55 + 0.15 * bar_pulse(t))
+        add(img, scaled(dot_spr, 1100), W / 2, 560, C('ff9ccb'), 0.55)
+        g = TS('ג׳', 560, 'gold')
+        p = ease_back(lt / 0.7, 2.2)
+        sc = (0.2 + 0.8 * p) * (1 + 0.035 * beat_pulse(t, 6))
+        gg = shimmer(g, ((lt - 1.0) / 1.6) % 1.0) if lt > 1.0 else g
+        over_c(img, gg, W / 2, 600, scale=sc, alpha=min(1, lt / 0.15))
+        cr = crown(); cp = ease_out((lt - 0.4) / 0.9)
+        over_c(img, cr, W / 2, -220 + 450 * cp, scale=0.9, alpha=min(1, max(0, (lt - 0.4) / 0.3)), rot=4 * math.sin(lt * 2.2))
+    # text sequence
+    def show(text_key, t0, t1, cx, cy, anim='pop'):
+        if t < t0 - 0.01 or t > t1 + 0.6: return
+        spr = TS(*text_key)
+        lt = t - t0; a = min(1, lt / 0.25) * (1 - ease((t - t1) / 0.5))
+        if anim == 'rtl':
+            spr = reveal_rtl(spr, ease(lt / 1.6)); sc = 1
+        else:
+            sc = 0.5 + 0.5 * ease_back(lt / 0.5)
+        over_c(img, spr, cx, cy - 30 * ease((t - t1) / 0.5), scale=sc, alpha=a)
+    show(('למדנו את האותיות', 130, 'white', False, F_TITLE, True), B(10.27), B(17.9), W / 2, 330)
+    show(('א׳', 330, 'gold', False, F_TITLE, False), B(12.25), B(17.9), 1180, 640)
+    show(('ב׳', 330, 'gold', False, F_TITLE, False), B(13.85), B(17.9), 740, 640)
+    show(('...', 200, 'gold', False, F_TITLE, False), B(15.4), B(17.9), 430, 690)
+    show(('ועכשיו הגיעה תורה', 130, 'white', False, F_TITLE, True), B(18.9), B(26.6), W / 2, 400, 'rtl')
+    show(('של האות...', 150, 'white', False, F_TITLE, True), B(21.0), B(26.6), W / 2, 600, 'rtl')
+    # gates on top
+    if t < 11.2:
+        layer = gate_layer(t)
+        if t > 9.0:
+            k = ease_in((t - 9.0) / 2.0); s = 1 + 2.6 * k
+            M = cv2.getRotationMatrix2D((W / 2, H * 0.62), 0, s)
+            layer = cv2.warpAffine(layer, M, (W, H), flags=cv2.INTER_LINEAR)
+            layer *= (1 - ease((t - 10.2) / 1.0))
+        if t > 4.6:  # light spilling through the gap
+            gap = ease((t - 4.6) / 4.4)
+            add(img, scaled(dot_spr, 300 + 1400 * gap), W / 2, H * 0.6, WHITE, 0.5 * gap)
+        a = layer[..., 3:4]; img = img * (1 - a) + layer[..., :3]
+        if t < 4.6:
+            # sparkles sweeping over closed gates
+            add(img, scaled(sparkle_spr, 120), 300 + (t / 4.6) * 1320, 300 + 40 * math.sin(t * 2), WHITE, 0.9)
+    # fade in from black only first 1.2s
+    if t < 1.2: img = img * ease(t / 1.2) + C('fff0f6') * (1 - ease(t / 1.2))
+    return img
+
+def ornate_frame(card):
+    h, w = card.shape[:2]
+    out = card.copy()
+    # pearl beads around the card
+    M = 70
+    x0, y0, x1, y1 = M - 22, M - 22, w - M + 22, h - M + 22
+    per = 2 * ((x1 - x0) + (y1 - y0)); n = int(per / 34)
+    for i in range(n):
+        d = i * per / n
+        if d < x1 - x0: x, y = x0 + d, y0
+        elif d < (x1 - x0) + (y1 - y0): x, y = x1, y0 + d - (x1 - x0)
+        elif d < 2 * (x1 - x0) + (y1 - y0): x, y = x1 - (d - (x1 - x0) - (y1 - y0)), y1
+        else: x, y = x0, y1 - (d - 2 * (x1 - x0) - (y1 - y0))
+        col = (1.0, 0.86, 0.93, 1.0) if i % 2 else (0.98, 0.8, 0.35, 1.0)
+        cv2.circle(out, (int(x), int(y)), 10, col, -1, lineType=cv2.LINE_AA)
+        cv2.circle(out, (int(x) - 3, int(y) - 3), 3, (1, 1, 1, 1), -1, lineType=cv2.LINE_AA)
+    return out
+
+@functools.lru_cache(None)
+def final_card():
+    return ornate_frame(card_for('0067', final=True))
+
+def r_final(sh, t):
+    lt = t - sh['t0']
+    img = magic_bg().copy()
+    img += rays(t, 620, 520, 5)[..., None] * C('fff0f8') * 0.45
+    float_letters(img, t, 0.12)
+    ambient(img, t, dust=1.0, bokeh=1.0)
+    card = final_card()
+    p = ease_out(lt / 1.2)
+    perspective_place(img, card, 600, 575 + 30 * (1 - p), scale=0.85 + 0.15 * p + 0.01 * math.sin(lt * 1.3),
+                      yaw=12 * (1 - p) + 2.5 * math.sin(lt * 0.6), pitch=1.5 * math.sin(lt * 0.5))
+    cr = crown(); cp = ease_back((lt - 0.6) / 0.8)
+    over_c(img, cr, 600, 95 + 6 * math.sin(lt * 2), scale=0.62 * max(0.01, cp), alpha=min(1, max(0, (lt - 0.6) / 0.2)), rot=3 * math.sin(lt * 1.7))
+    def show(key, t0, cx, cy, shim=False):
+        if t < t0: return
+        l = t - t0; spr = TS(*key)
+        if shim: spr = shimmer(spr, ((l - 1.0) / 2.4) % 1.0) if l > 1.0 else spr
+        over_c(img, spr, cx, cy, scale=(0.4 + 0.6 * ease_back(l / 0.6)) * (1 + 0.012 * beat_pulse(t)), alpha=min(1, l / 0.2))
+    show(('אודיה', 250, 'gold', False, F_TITLE, True), B(197.5), 1340, 330, True)
+    show(('מלכת האות ג׳', 132, 'white', False, F_TITLE, True), B(199.1), 1340, 530)
+    show(('כל הכבוד', 120, 'gold', False, F_TITLE, True), B(201.5), 1340, 720)
+    show(('למלכה שלנו!', 120, 'gold', False, F_TITLE, True), B(202.3), 1340, 870, True)
+    return img
+
+RENDER = dict(card=r_card, full=r_full, full43=r_full43, video=r_video, title=r_title, intro=r_intro, final=r_final)
+
+# ---------------------------------------------------------------- transitions
+def transition(kind, A, Bf, p, t):
+    pe = ease(p)
+    if kind == 'flash':
+        out = A * (1 - pe) + Bf * pe
+        bell = math.exp(-((p - 0.5) / 0.22) ** 2)
+        return out * (1 - 0.5 * bell) + (C('fff2f8') * 1.0) * 0.75 * bell
+    if kind == 'zoom':
+        s1 = 1 + 0.35 * pe; s2 = 0.82 + 0.18 * pe
+        Ma = cv2.getRotationMatrix2D((W / 2, H / 2), 0, s1); Mb = cv2.getRotationMatrix2D((W / 2, H / 2), 0, s2)
+        a = cv2.warpAffine(A, Ma, (W, H), borderMode=cv2.BORDER_REFLECT)
+        b = cv2.warpAffine(Bf, Mb, (W, H), borderMode=cv2.BORDER_REFLECT)
+        bell = math.exp(-((p - 0.5) / 0.25) ** 2)
+        return (a * (1 - pe) + b * pe) * (1 - 0.25 * bell) + C('ffe6f2') * 0.3 * bell
+    if kind == 'whip':
+        off = pe * W
+        Ma = np.float32([[1, 0, -off], [0, 1, 0]]); Mb = np.float32([[1, 0, W - off], [0, 1, 0]])
+        a = cv2.warpAffine(A, Ma, (W, H), borderMode=cv2.BORDER_REFLECT)
+        b = cv2.warpAffine(Bf, Mb, (W, H), borderMode=cv2.BORDER_REFLECT)
+        m = (XX < (W - off)).astype(np.float32)[..., None]
+        out = a * m + b * (1 - m)
+        k = int(4 + 110 * math.sin(math.pi * p))
+        out = cv2.blur(out, (k, 1))
+        return out
+    if kind == 'wipe':
+        d = (XX * 0.8 + YY * 0.6) / (W * 0.8 + H * 0.6)
+        e = pe * 1.3 - 0.15
+        m = np.clip((e - d) / 0.06, 0, 1)[..., None]
+        out = A * (1 - m) + Bf * m
+        edge = np.exp(-((d - e) / 0.012) ** 2)[..., None]
+        return out + edge * C('ffe9a8') * 0.9
+    if kind == 'iris':
+        r = np.sqrt((XX - W / 2) ** 2 + (YY - H / 2) ** 2) / 1102
+        e = pe * 1.05
+        m = np.clip((e - r) / 0.02, 0, 1)[..., None]
+        out = A * (1 - m) + Bf * m
+        ring = np.exp(-((r - e) / 0.012) ** 2)[..., None]
+        return out + ring * GOLD_L * 1.1
+    return A * (1 - pe) + Bf * pe
+
+def base_frame(t):
+    # find active shot
+    i = 0
+    for k, sh in enumerate(SH):
+        if sh['t0'] <= t: i = k
+    sh = SH[i]
+    if i > 0 and sh['tr'] and t < sh['t0'] + sh['td'] / 2:
+        prev = SH[i - 1]; p = (t - (sh['t0'] - sh['td'] / 2)) / sh['td']
+        return transition(sh['tr'], RENDER[prev['kind']](prev, t), RENDER[sh['kind']](sh, t), p, t)
+    if i + 1 < len(SH):
+        nx = SH[i + 1]
+        if nx['tr'] and t >= nx['t0'] - nx['td'] / 2:
+            p = (t - (nx['t0'] - nx['td'] / 2)) / nx['td']
+            return transition(nx['tr'], RENDER[sh['kind']](sh, t), RENDER[nx['kind']](nx, t), p, t)
+    return RENDER[sh['kind']](sh, t)
+
+def overlays(img, t):
+    # scene labels
+    for t0, t1, lab in LABELS:
+        if t0 - 0.2 <= t <= t1:
+            a = min(1, (t - t0 + 0.2) / 0.4) * (1 - ease((t - (t1 - 0.3)) / 0.3))
+            over_c(img, TS(lab, 64, 'gold', True, F_TITLE, True), W - 250, 92, alpha=a)
+    for e in TXT:
+        if e['t0'] <= t <= e['t1'] + 0.45:
+            spr = TS(*e['key']); lt = t - e['t0']
+            a = min(1, lt / 0.25) * (1 - ease((t - e['t1']) / 0.45))
+            sc = 1.0
+            if e['anim'] == 'pop': sc = 0.55 + 0.45 * ease_back(lt / 0.5)
+            elif e['anim'] == 'rtl': spr = reveal_rtl(spr, ease(lt / 1.3))
+            if e['shim'] and lt > 0.8: spr = shimmer(spr, ((lt - 0.8) / 2.0) % 1.0)
+            over_c(img, spr, e['cx'], e['cy'], scale=sc, alpha=a)
+    # alphabet parade
+    if T['abc'] - 0.2 <= t <= T['together'] + 0.3:
+        fade = 1 - ease((t - T['together']) / 0.3)
+        for i, ch in enumerate(ABC):
+            ti = 138.0 + i * 0.5 if i < 10 else 143.0 + (i - 10) * 0.417
+            if t < ti: continue
+            lt = t - ti
+            row = 0 if i < 11 else 1
+            j = i if i < 11 else i - 11
+            x = W - 150 - j * 160 - (80 if row else 0); y = 95 + row * 120
+            hl = ch == 'ג'
+            size = 100
+            spr = letter_sprite(ch, size, hl)
+            sc = 0.3 + 0.7 * ease_back(lt / 0.4)
+            if hl:
+                big = math.exp(-max(0, lt - 0.3) * 1.2)
+                sc *= 1 + 1.4 * big * ease(lt / 0.3)
+                y += 260 * big * ease(lt / 0.3); x += (W / 2 - x) * big * ease(lt / 0.3)
+            over_c(img, spr, x, y, scale=sc, alpha=min(1, lt / 0.15) * fade)
+    for b in BURSTS: b.draw(img, t)
+    for c in CONF: c.draw(img, t)
+    # end: fade to pearl light
+    if t > DUR - 1.3:
+        k = ease((t - (DUR - 1.3)) / 1.3)
+        img[:] = img * (1 - k) + C('fff0f6') * k
+    return img
+
+BURSTS.append(Burst(B(139.0), W / 2, 95 + 260, n=60, speed=900, life=1.4, seed=31))
+
+def frame(t):
+    img = base_frame(t)
+    img = overlays(img, t)
+    return np.clip(img, 0, 1)
+
+# ---------------------------------------------------------------- main
+if __name__ == '__main__':
+    mode = sys.argv[1]
+    if mode == 'still':
+        out = sys.argv[2]
+        for ts in sys.argv[3:]:
+            t = float(ts)
+            im = (frame(t) * 255).astype(np.uint8)
+            cv2.imwrite(f'{out}/f_{t:07.2f}.jpg', im[..., ::-1], [cv2.IMWRITE_JPEG_QUALITY, 88])
+    elif mode == 'chunk':
+        f0, f1, path = int(sys.argv[2]), int(sys.argv[3]), sys.argv[4]
+        p = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS),
+                              '-i', '-', '-c:v', 'libx264', '-preset', 'medium', '-crf', '15', '-pix_fmt', 'yuv420p',
+                              '-x264-params', 'keyint=60', path], stdin=subprocess.PIPE)
+        import time; st = time.time()
+        for fi in range(f0, f1):
+            im = (frame(fi / FPS) * 255 + 0.5).astype(np.uint8)
+            p.stdin.write(im.tobytes())
+            if (fi - f0) % 150 == 0:
+                print(f'[{f0}] {fi - f0}/{f1 - f0} {time.time() - st:.0f}s', flush=True)
+        p.stdin.close(); p.wait()
+    elif mode == 'shots':
+        for sh in SH: print(f"{sh['t0']:7.2f}-{sh['t1']:7.2f} {sh['kind']:7s} {sh['src']} {sh['tr']}")

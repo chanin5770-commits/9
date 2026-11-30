@@ -1,0 +1,13 @@
+# אודיה – מלכת האות ג׳
+
+The script that renders the clip (1920×1080, 30fps, set to the song "מלכת האותיות").
+The photos, videos and song are not stored in the repo. The script expects them in the scratchpad folder: `media/`, `song.mp3`, `beats.json`, `vframes/`, `fonts/`.
+
+- `clip.py`: the timeline (scenes, captions, transitions synced to the song's beats, 152 BPM) and the frame renderer
+- `gfx.py`: graphics: Hebrew text (RTL, highlighted ג), photo frames, 3D tilt, sparkles, confetti, crown and icons
+
+```
+python3 clip.py shots                 # list the shots
+python3 clip.py still OUTDIR 30 66    # still frames at the given seconds
+python3 clip.py chunk 0 6418 out.mp4  # render a range of frames
+```
