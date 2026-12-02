@@ -13,7 +13,8 @@
       document.fonts.load(`64px "Suez One"`, 'מושקי'), document.fonts.load(`700 64px "Frank Ruhl Libre"`, 'מושקי'),
       document.fonts.load(`500 64px "Frank Ruhl Libre"`, 'מושקי'), document.fonts.load(`700 64px "Amatic SC"`, 'מושקי'),
     ]) : Promise.resolve();
-    await Promise.all([fonts, M.loadGeo(base)]);
+    M.BASE = base;
+    await Promise.all([fonts, M.loadPanels(base)]);
   };
 
   // ---------------------------------------------------------------- live footage frames
@@ -26,7 +27,7 @@
       const img = new Image();
       img.onload = () => { cache.set(key, img); res(); };
       img.onerror = () => res();
-      img.src = (M.BASE || '') + 'footage/shots/' + name + '/' + String(i + 1).padStart(4, '0') + '.jpg';
+      img.src = (M.BASE || '') + 'footage/' + name + '/' + String(i + 1).padStart(4, '0') + '.jpg';
     });
   }
   M.clipIndex = function (s, lt) {
@@ -39,9 +40,12 @@
   M.prefetch = async function (t) {
     const need = [];
     for (const s of M.TL.scenes) {
-      if (s.id !== 'clip' || t < s.from - 1.2 || t > s.to + 1.2) continue;
-      const [a, b] = M.clipIndex(s, t - s.from);
-      need.push(load(s.clip, a), load(s.clip, b));
+      if (!s.wide || t < s.from - 1.2 || t > s.to + 1.2) continue;
+      const n = M.TL.wide[s.wide];
+      const f = Math.floor((t - s.from + 0.5) * 30);
+      if (f > n + 2) continue;
+      const a = Math.max(0, Math.min(n - 1, f)), b = Math.max(0, Math.min(n - 1, f + 1));
+      need.push(load('wide/' + s.wide, a), load('wide/' + s.wide, b));
     }
     await Promise.all(need);
     if (cache.size > 400) { const ks = [...cache.keys()].slice(0, 150); ks.forEach((k) => cache.delete(k)); }
@@ -106,7 +110,7 @@
   // richer contrast/saturation for the procedural scenes so they sit with the live footage
   let tmp, gT;
   function grade(g, s) {
-    if (s.id === 'clip') return;
+    if (s.id === 'clip' || s.id === 'panel') return;
     if (!tmp) { tmp = M.mk(W, H); gT = tmp.getContext('2d'); }
     gT.globalCompositeOperation = 'copy'; gT.filter = 'contrast(1.14) saturate(1.22) brightness(0.97)';
     gT.drawImage(g.canvas, 0, 0); gT.filter = 'none'; gT.globalCompositeOperation = 'source-over';

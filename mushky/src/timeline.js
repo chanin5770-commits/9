@@ -11,15 +11,15 @@ window.M.TL = {
    272.0
   ]
  ],
- "clips": {
-  "window": 81,
-  "cups": 79,
-  "phone": 79,
-  "swing": 79,
-  "house": 80,
-  "suitcase": 79,
-  "cake": 76,
-  "cake2": 79
+ "wide": {
+  "A2": 87,
+  "A3": 79,
+  "A4": 79,
+  "A5": 79,
+  "A6": 79,
+  "A9": 95,
+  "B1": 76,
+  "B9": 79
  },
  "lines": [
   {
@@ -804,269 +804,180 @@ window.M.TL = {
  ],
  "scenes": [
   {
-   "id": "clip",
+   "id": "panel",
+   "panel": "B1",
    "from": 0.0,
-   "to": 6.4,
-   "clip": "window",
-   "tr": 1.0
+   "to": 29.9,
+   "wide": "B1",
+   "tr": 1.2
   },
   {
-   "id": "gift",
-   "from": 6.4,
-   "to": 26.6,
-   "tx": "glow",
-   "tr": 1.0
-  },
-  {
-   "id": "globe",
-   "from": 26.6,
+   "id": "panel",
+   "panel": "B2",
+   "from": 29.9,
    "to": 36.2,
    "tx": "glow",
-   "tr": 1.0
+   "tr": 1.2
   },
   {
-   "id": "houses",
+   "id": "panel",
+   "panel": "A2",
    "from": 36.2,
    "to": 48.9,
-   "tx": "zoom",
-   "tr": 1.0
+   "wide": "A2",
+   "tx": "glow",
+   "tr": 1.2
   },
   {
-   "id": "clip",
+   "id": "panel",
+   "panel": "A3",
    "from": 48.9,
-   "to": 52.1,
-   "clip": "cups",
+   "to": 58.6,
+   "wide": "A3",
    "tx": "glow",
-   "tr": 1.0
+   "tr": 1.2
   },
   {
-   "id": "coffee",
-   "from": 52.1,
-   "to": 64.5,
+   "id": "panel",
+   "panel": "B3",
+   "from": 58.6,
+   "to": 66.9,
    "tx": "glow",
-   "tr": 1.0
+   "tr": 1.2
   },
   {
-   "id": "clip",
-   "from": 64.5,
-   "to": 67.6,
-   "clip": "phone",
-   "tx": "heart",
-   "tr": 1.0
-  },
-  {
-   "id": "phone",
-   "from": 67.6,
+   "id": "panel",
+   "panel": "B4",
+   "from": 66.9,
    "to": 73.6,
    "tx": "glow",
-   "tr": 1.0
+   "tr": 1.2
   },
   {
-   "id": "borders",
+   "id": "panel",
+   "panel": "A1",
    "from": 73.6,
-   "to": 89.5,
-   "tx": "zoom",
-   "tr": 1.0
-  },
-  {
-   "id": "clip",
-   "from": 89.5,
-   "to": 93.6,
-   "clip": "swing",
+   "to": 87.4,
    "tx": "glow",
-   "tr": 1.0
+   "tr": 1.2
   },
   {
-   "id": "girls",
-   "from": 93.6,
+   "id": "panel",
+   "panel": "A4",
+   "from": 87.4,
    "to": 112.7,
+   "wide": "A4",
    "tx": "glow",
-   "tr": 1.0
+   "tr": 1.2
   },
   {
-   "id": "nextgen",
+   "id": "panel",
+   "panel": "B6",
    "from": 112.7,
-   "to": 132.6,
-   "tx": "heart",
-   "tr": 1.0
-  },
-  {
-   "id": "clip",
-   "from": 132.6,
-   "to": 136.6,
-   "clip": "house",
+   "to": 132.4,
    "tx": "glow",
-   "tr": 1.0
+   "tr": 1.2
   },
   {
-   "id": "shlichut",
-   "from": 136.6,
-   "to": 157.6,
+   "id": "panel",
+   "panel": "B7",
+   "from": 132.4,
+   "to": 145.0,
    "tx": "glow",
-   "tr": 1.0
+   "tr": 1.2
   },
   {
-   "id": "packing",
-   "from": 157.6,
+   "id": "panel",
+   "panel": "B2",
+   "from": 145.0,
+   "to": 157.1,
+   "tx": "glow",
+   "tr": 1.2
+  },
+  {
+   "id": "panel",
+   "panel": "B8",
+   "from": 157.1,
    "to": 169.4,
-   "tx": "heart",
-   "tr": 1.0
+   "tx": "glow",
+   "tr": 1.2
   },
   {
-   "id": "clip",
+   "id": "panel",
+   "panel": "A5",
    "from": 169.4,
-   "to": 172.7,
-   "clip": "suitcase",
+   "to": 175.8,
+   "wide": "A5",
+   "tx": "glow",
+   "tr": 1.2
+  },
+  {
+   "id": "panel",
+   "panel": "A6",
+   "from": 175.8,
+   "to": 186.0,
+   "wide": "A6",
    "tx": "zoom",
-   "tr": 1.0
+   "tr": 0.45
   },
   {
-   "id": "takeoff",
-   "from": 172.7,
-   "to": 183.0,
+   "id": "panel",
+   "panel": "B10",
+   "from": 186.0,
+   "to": 196.0,
    "tx": "whip",
    "tr": 0.45
   },
   {
-   "id": "clip",
-   "from": 183.0,
-   "to": 186.1,
-   "clip": "cake",
-   "tx": "whip",
-   "tr": 0.45
-  },
-  {
-   "id": "blessings",
-   "from": 186.1,
+   "id": "panel",
+   "panel": "A8",
+   "from": 196.0,
    "to": 201.9,
    "tx": "zoom",
    "tr": 0.45
   },
   {
-   "id": "wish",
+   "id": "panel",
+   "panel": "B11",
    "from": 201.9,
    "to": 211.0,
-   "tx": "heart",
+   "tx": "whip",
    "tr": 0.45
   },
   {
-   "id": "thread",
+   "id": "panel",
+   "panel": "A1",
    "from": 211.0,
    "to": 225.4,
-   "tx": "whip",
+   "tx": "zoom",
    "tr": 0.45
   },
   {
-   "id": "heart",
+   "id": "panel",
+   "panel": "A9",
    "from": 225.4,
    "to": 236.6,
-   "tx": "zoom",
-   "tr": 0.45
-  },
-  {
-   "id": "clip",
-   "from": 236.6,
-   "to": 239.3,
-   "clip": "cake2",
+   "wide": "A9",
    "tx": "whip",
    "tr": 0.45
   },
   {
-   "id": "celebrate",
-   "from": 239.3,
-   "to": 262.9,
+   "id": "panel",
+   "panel": "B9",
+   "from": 236.6,
+   "to": 250.0,
+   "wide": "B9",
    "tx": "zoom",
    "tr": 0.45
   },
   {
-   "id": "finale",
-   "from": 262.9,
+   "id": "panel",
+   "panel": "B12",
+   "from": 250.0,
    "to": 273.66,
-   "tx": "heart",
+   "tx": "glow",
    "tr": 0.45
   }
  ],
- "captions": [
-  {
-   "t": 8.4,
-   "e": 20.5,
-   "lines": [
-    "יש חברות שהשם שולח",
-    "כמתנה לחיים..."
-   ],
-   "y": 300,
-   "size": 66
-  },
-  {
-   "t": 37.0,
-   "e": 43.5,
-   "lines": [
-    "אילו רק היינו שכנות..."
-   ],
-   "y": 250,
-   "size": 62
-  },
-  {
-   "t": 138.0,
-   "e": 146.5,
-   "lines": [
-    "שם, במונטנגרו,",
-    "את מאירה עולם שלם"
-   ],
-   "y": 300,
-   "size": 64
-  },
-  {
-   "t": 173.0,
-   "e": 178.4,
-   "lines": [
-    "משלוח מיוחד",
-    "למונטנגרו!"
-   ],
-   "y": 300,
-   "size": 70
-  },
-  {
-   "t": 202.6,
-   "e": 210.6,
-   "lines": [
-    "אם הייתי יכולה לבחור לנו מתנה אחת השנה,",
-    "הייתי בוחרת שנגור קצת יותר קרוב..."
-   ],
-   "y": 290,
-   "size": 44
-  },
-  {
-   "t": 263.3,
-   "e": 268.0,
-   "lines": [
-    "איזה מזל",
-    "שהלב לא צריך",
-    "כרטיס טיסה"
-   ],
-   "y": 520,
-   "size": 118,
-   "style": "gold"
-  },
-  {
-   "t": 268.2,
-   "e": 273.2,
-   "lines": [
-    "מזל טוב,",
-    "מושקי שלי!"
-   ],
-   "y": 560,
-   "size": 150,
-   "style": "gold"
-  },
-  {
-   "t": 269.4,
-   "e": 273.2,
-   "lines": [
-    "מחני, עד מונטנגרו 💗"
-   ],
-   "y": 1080,
-   "size": 58
-  }
- ]
+ "captions": []
 };

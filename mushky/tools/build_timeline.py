@@ -28,40 +28,29 @@ for i, (a, p) in enumerate(zip(A, plain)):
             else: ws[k] = a['t'] + (a['e'] - a['t']) * k / n
     lines.append({'t': round(a['t'], 2), 'e': round(e, 2), 'text': p, 'w': [round(x, 2) for x in ws], 'nq': a['text']})
 
-# scene plan: (id, from, transition-in, extra)
+# storyboard-only plan: (panel, from, supplied animation of that panel or None, transition)
 plan = [
-    ('clip:window', 0.0, None), ('gift', 6.4, 'glow'), ('globe', 26.6, 'glow'), ('houses', 36.2, 'zoom'),
-    ('clip:cups', 48.9, 'glow'), ('coffee', 52.1, 'glow'), ('clip:phone', 64.5, 'heart'), ('phone', 67.6, 'glow'),
-    ('borders', 73.6, 'zoom'), ('clip:swing', 89.5, 'glow'), ('girls', 93.6, 'glow'), ('nextgen', 112.7, 'heart'),
-    ('clip:house', 132.6, 'glow'), ('shlichut', 136.6, 'glow'), ('packing', 157.6, 'heart'),
-    ('clip:suitcase', 169.4, 'zoom'), ('takeoff', 172.7, 'whip'), ('clip:cake', 183.0, 'whip'),
-    ('blessings', 186.1, 'zoom'), ('wish', 201.9, 'heart'), ('thread', 211.0, 'whip'), ('heart', 225.4, 'zoom'),
-    ('clip:cake2', 236.6, 'whip'), ('celebrate', 239.3, 'zoom'), ('finale', 262.9, 'heart'),
+    ('B1', 0.0, 'B1', None), ('B2', 29.9, None, 'glow'), ('A2', 36.2, 'A2', 'glow'), ('A3', 48.9, 'A3', 'glow'),
+    ('B3', 58.6, None, 'glow'), ('B4', 66.9, None, 'glow'), ('A1', 73.6, None, 'glow'), ('A4', 87.4, 'A4', 'glow'),
+    ('B6', 112.7, None, 'glow'), ('B7', 132.4, None, 'glow'), ('B2', 145.0, None, 'glow'), ('B8', 157.1, None, 'glow'),
+    ('A5', 169.4, 'A5', 'glow'), ('A6', 175.8, 'A6', 'zoom'), ('B10', 186.0, None, 'whip'), ('A8', 196.0, None, 'zoom'),
+    ('B11', 201.9, None, 'whip'), ('A1', 211.0, None, 'zoom'), ('A9', 225.4, 'A9', 'whip'), ('B9', 236.6, 'B9', 'zoom'),
+    ('B12', 250.0, None, 'glow'),
 ]
 scenes = []
-for k, (sid, fr, tx) in enumerate(plan):
+for k, (pn, fr, wide, tx) in enumerate(plan):
     to = plan[k + 1][1] if k + 1 < len(plan) else DUR + 0.5
-    s = {'id': sid, 'from': fr, 'to': to}
-    if sid.startswith('clip:'): s['id'], s['clip'] = 'clip', sid[5:]
-    if tx: s['tx'] = tx
-    s['tr'] = 0.45 if fr >= 172 else 1.0
-    scenes.append(s)
-
-captions = [
-    {'t': 8.4, 'e': 20.5, 'lines': ['יש חברות שהשם שולח', 'כמתנה לחיים...'], 'y': 300, 'size': 66},
-    {'t': 37.0, 'e': 43.5, 'lines': ['אילו רק היינו שכנות...'], 'y': 250, 'size': 62},
-    {'t': 138.0, 'e': 146.5, 'lines': ['שם, במונטנגרו,', 'את מאירה עולם שלם'], 'y': 300, 'size': 64},
-    {'t': 173.0, 'e': 178.4, 'lines': ['משלוח מיוחד', 'למונטנגרו!'], 'y': 300, 'size': 70},
-    {'t': 202.6, 'e': 210.6, 'lines': ['אם הייתי יכולה לבחור לנו מתנה אחת השנה,', 'הייתי בוחרת שנגור קצת יותר קרוב...'], 'y': 290, 'size': 44},
-    {'t': 263.3, 'e': 268.0, 'lines': ['איזה מזל', 'שהלב לא צריך', 'כרטיס טיסה'], 'y': 520, 'size': 118, 'style': 'gold'},
-    {'t': 268.2, 'e': 273.2, 'lines': ['מזל טוב,', 'מושקי שלי!'], 'y': 560, 'size': 150, 'style': 'gold'},
-    {'t': 269.4, 'e': 273.2, 'lines': ['מחני, עד מונטנגרו 💗'], 'y': 1080, 'size': 58},
-]
+    s_ = {'id': 'panel', 'panel': pn, 'from': fr, 'to': to}
+    if wide: s_['wide'] = wide
+    if tx: s_['tx'] = tx
+    s_['tr'] = 0.45 if fr >= 175 else 1.2
+    scenes.append(s_)
+captions = []
 TL = {
     'duration': DUR,
     'beats': {'bpm': 149.96, 't0': 0.22},
     'fast': [[175.8, 272.0]],
-    'clips': {n: len(list((root / 'footage/shots' / n).glob('*.jpg'))) for n in ['window', 'cups', 'phone', 'swing', 'house', 'suitcase', 'cake', 'cake2']},
+    'wide': {n: len(list((root / 'footage/wide' / n).glob('*.jpg'))) for n in sorted({p[2] for p in plan if p[2]})},
     'lines': [{k: v for k, v in l.items() if k != 'nq'} for l in lines],
     'scenes': scenes,
     'captions': captions,
@@ -80,4 +69,4 @@ for name, key in [('mushky-birthday.srt', 'text'), ('mushky-birthday-niqqud.srt'
     (root / 'dist').mkdir(exist_ok=True)
     (root / 'dist' / name).write_text('\n'.join(out), encoding='utf-8')
 print('scenes', len(scenes), 'lines', len(lines))
-for s in scenes: print(f"{s['from']:7.2f}-{s['to']:7.2f} {s['id']} {s.get('clip','')}")
+for s in scenes: print(f"{s['from']:7.2f}-{s['to']:7.2f} {s['panel']} {s.get('wide','')}")
