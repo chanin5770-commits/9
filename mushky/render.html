@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Mushky render</title>
+<link rel="stylesheet" href="src/fonts.css">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script src="assets/lib/d3-array.min.js"></script>
+<script src="assets/lib/d3-geo.min.js"></script>
+<script src="assets/lib/topojson-client.min.js"></script>
+<script src="src/core.js"></script>
+<script src="src/lyrics.js"></script>
+<script src="src/timeline.js"></script>
+<script src="src/scenes.js"></script>
+<script src="src/main.js"></script>
+<script>
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  window.__ready = M.init('');
+  window.__frame = async (t, type = 'image/jpeg', q = 0.93, subtitles = true) => { await M.prefetch(t); M.render(ctx, t, { subtitles }); return cv.toDataURL(type, q); };
+  window.__info = () => ({ duration: M.TL.duration });
+</script>
+</body>
+</html>
