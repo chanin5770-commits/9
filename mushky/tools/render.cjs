@@ -20,7 +20,7 @@ const SONG = path.join(root, 'assets/audio/song.mp3');
 
 (async () => {
   const server = await serve();
-  const url = `http://127.0.0.1:${server.address().port}/render.html`;
+  const url = `http://127.0.0.1:${server.address().port}/${process.env.PAGE || 'render.html'}`;
   const browser = await chromium.launch();
   const probe = await browser.newPage();
   await probe.goto(url); await probe.evaluate(() => window.__ready);

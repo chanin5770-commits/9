@@ -14,7 +14,7 @@ if (require.main === module) (async () => {
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
   page.on('pageerror', (e) => console.error('page error:', e.message));
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('console:', m.text()); });
-  await page.goto(`http://127.0.0.1:${server.address().port}/render.html`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/${process.env.PAGE || 'render.html'}`);
   await page.evaluate(() => window.__ready);
   for (const t of times) {
     const t0 = Date.now();
