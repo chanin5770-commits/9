@@ -8,8 +8,39 @@
   const cache = new Map();
   let fa, ga, fb, gb, tmp, gt;
 
+  let FLAT = null;
+  function flatten() {
+    const out = [];
+    for (const [s0, s1, d0, d1] of M.WA.segments) {
+      let pieces = [[s0, s1]];
+      for (const [c0, c1] of M.WA.cut) {
+        pieces = pieces.flatMap(([a, b]) => (c1 <= a || c0 >= b ? [[a, b]] : [[a, Math.min(b, c0)], [Math.max(a, c1), b]].filter(([x, y]) => y - x > 0.2)));
+      }
+      const tot = pieces.reduce((acc, [a, b]) => acc + b - a, 0);
+      let cum = 0;
+      pieces.forEach(([a, b], k) => {
+        const p0 = d0 + (cum / tot) * (d1 - d0); cum += b - a;
+        const p1 = d0 + (cum / tot) * (d1 - d0);
+        out.push([a, b, p0, p1, k > 0]);
+      });
+    }
+    FLAT = out;
+    // caption windows in output time
+    for (const c of M.WA.caps) {
+      let lo = Infinity, hi = -Infinity;
+      for (const [a, b, p0, p1] of out) {
+        const x0 = Math.max(a, c.t0), x1 = Math.min(b, c.t1);
+        if (x1 <= x0) continue;
+        lo = Math.min(lo, p0 + (x0 - a) / (b - a) * (p1 - p0)); hi = Math.max(hi, p0 + (x1 - a) / (b - a) * (p1 - p0));
+      }
+      if (hi - lo < 2.4) { const m = (lo + hi) / 2; lo = m - 1.2; hi = m + 1.2; }
+      c.d0 = lo; c.d1 = hi;
+    }
+  }
+
   M.initWA = async function (base) {
     M.BASE = base;
+    flatten();
     M.buildSprites();
     fa = M.mk(W, H); ga = fa.getContext('2d'); fb = M.mk(W, H); gb = fb.getContext('2d'); tmp = M.mk(W, 760); gt = tmp.getContext('2d');
     if (document.fonts) await Promise.all([document.fonts.load('700 40px "Frank Ruhl Libre"', 'מושקי'), document.fonts.load('900 40px "Frank Ruhl Libre"', 'מושקי')]);
@@ -17,12 +48,12 @@
 
   // dst time -> list of [srcTime, weight]
   function sources(t) {
-    const S = M.WA.segments, out = [];
-    const XF = (d) => (d >= 175 ? 0.35 : 0.6);
+    const S = FLAT, out = [];
+    const XF = (d, inner) => (inner ? 0.4 : d >= 175 ? 0.35 : 0.6);
     for (let i = 0; i < S.length; i++) {
-      const [s0, s1, d0, d1] = S[i];
-      const xf = XF(d0);
-      const lo = i === 0 ? d0 : d0 - xf / 2, hi = i === S.length - 1 ? d1 + 1 : d1 + XF(d1) / 2;
+      const [s0, s1, d0, d1, inner] = S[i];
+      const xf = XF(d0, inner);
+      const lo = i === 0 ? d0 : d0 - xf / 2, hi = i === S.length - 1 ? d1 + 1 : d1 + XF(d1, S[i + 1][4]) / 2;
       if (t < lo || t >= hi) continue;
       const u = (t - d0) / (d1 - d0);
       const st = clamp(s0 + u * (s1 - s0), 0, M.WA.srcFrames / 30 - 0.05);
@@ -98,16 +129,6 @@
     g.restore();
     // remove the source's reversed subtitle line
     blurBand(g, M.WA.subBand[0] * K, M.WA.subBand[1] * K, 0, W, 1);
-    // captions: blur the old text and write it again correctly
-    for (const c of M.WA.caps) {
-      if (st < c.t0 - 0.6 || st > c.t1 + 0.6) continue;
-      const amt = Math.min(inv(c.t0 - 0.6, c.t0, st), 1 - inv(c.t1, c.t1 + 0.6, st));
-      const sMax = Math.max(...[].concat(c.s));
-      const y0 = (c.y[0] - sMax * 0.85) * K, y1 = (c.y[c.y.length - 1] + sMax * 0.85) * K;
-      blurBand(g, y0, y1, 0, W, amt);
-      const ta = Math.min(inv(c.t0 - 0.1, c.t0 + 0.45, st), 1 - inv(c.t1 - 0.4, c.t1 + 0.1, st));
-      captionText(g, c, ta);
-    }
   }
 
   M.renderWA = function (ctx, t, opts = {}) {
@@ -117,6 +138,13 @@
     else {
       paintSource(ga, src[0][0]); paintSource(gb, src[1][0]);
       ctx.drawImage(fa, 0, 0); ctx.globalAlpha = src[1][1]; ctx.drawImage(fb, 0, 0); ctx.globalAlpha = 1;
+    }
+    for (const c of M.WA.caps) {
+      if (t < c.d0 - 0.6 || t > c.d1 + 0.6) continue;
+      const amt = Math.min(inv(c.d0 - 0.6, c.d0, t), 1 - inv(c.d1, c.d1 + 0.6, t));
+      const sMax = Math.max(...[].concat(c.s));
+      blurBand(ctx, (c.y[0] - sMax * 0.85) * K, (c.y[c.y.length - 1] + sMax * 0.85) * K, 0, W, amt);
+      captionText(ctx, c, Math.min(inv(c.d0 - 0.1, c.d0 + 0.45, t), 1 - inv(c.d1 - 0.4, c.d1 + 0.1, t)));
     }
     const beat = M.beatAt(t);
     if (opts.subtitles !== false) M.drawSubtitles(ctx, t, beat);
