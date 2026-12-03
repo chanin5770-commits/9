@@ -21,7 +21,6 @@
       if (!t) return null;
       try { return await nmRpc("resume", { p_token: t }); } catch (e) { if (e.code === "bad_token") { nmSetToken(null); return null; } throw e; }
     },
-    light: (day) => nmRpc("light_candle", { p_token: nmGetToken(), p_day: day }),
     check: (qid, ans) => nmRpc("check_answer", { p_token: nmGetToken(), p_question: qid, p_answer: ans }),
     finish: (day) => nmRpc("finish_day", { p_token: nmGetToken(), p_day: day }),
     task: (day) => nmRpc("complete_task", { p_token: nmGetToken(), p_day: day }),
