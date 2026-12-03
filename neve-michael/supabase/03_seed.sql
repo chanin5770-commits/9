@@ -89,8 +89,7 @@ insert into public.questions(id,day_n,position,type,prompt,options,answer,explan
 insert into public.questions(id,day_n,position,type,prompt,options,answer,explanation,source) values ('d8q9',8,9,'mcq','אם הנר מונח גבוה מעשרים אמה, מה הדין לפי הרמב"ם?','["לא עשה כלום, כי אינו ניכר", "מצוין", "מהודר", "צריך להוריד קצת"]'::jsonb,'0'::jsonb,'נר שהניחו למעלה מעשרים אמה לא עשה כלום לפי שאינו ניכר.','רמב"ם, הלכות מגילה וחנוכה ד (sefaria.org/Mishneh_Torah,_Scroll_of_Esther_and_Hanukkah.4)') on conflict (id) do nothing;
 insert into public.questions(id,day_n,position,type,prompt,options,answer,explanation,source) values ('d8q10',8,10,'tf','נכון או לא נכון: לפי הרמב"ם מניחים את הנר בצד שמאל של הנכנס, כך שהמזוזה מימין.','["נכון", "לא נכון"]'::jsonb,'0'::jsonb,'מניחים בטפח הסמוך לפתח על שמאל הנכנס, כדי שתהיה מזוזה מימין ונר חנוכה משמאל.','רמב"ם, הלכות מגילה וחנוכה ד (sefaria.org/Mishneh_Torah,_Scroll_of_Esther_and_Hanukkah.4)') on conflict (id) do nothing;
 insert into public.settings(key,value) values
- ('shabbat_windows','[["2026-12-04T15:30:00+02:00","2026-12-05T18:30:00+02:00"],["2026-12-11T15:30:00+02:00","2026-12-12T18:30:00+02:00"]]'),
- ('raffle_min_gates','1'),('raffle_min_candles','0'),('raffle_min_score_pct','0')
+ ('shabbat_windows','[["2026-12-04T15:30:00+02:00","2026-12-05T18:30:00+02:00"],["2026-12-11T15:30:00+02:00","2026-12-12T18:30:00+02:00"]]')
  on conflict (key) do nothing;
 insert into public.admins(email,display_name) values ('chani.n5770@gmail.com','חני'),('ngbsk770@gmail.com','מנדי') on conflict (email) do nothing;
 commit;

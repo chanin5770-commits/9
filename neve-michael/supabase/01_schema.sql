@@ -83,9 +83,12 @@ create table if not exists public.candles (
 create table if not exists public.answers (
   participant_id uuid not null references public.participants(id) on delete cascade,
   question_id text not null references public.questions(id) on delete cascade,
-  answer jsonb not null,
-  correct boolean not null,
+  answer jsonb not null,             -- התשובה האחרונה שנשלחה
+  correct boolean not null,          -- האם כבר נענתה נכון (ננעלת)
+  first_correct boolean not null,    -- נכון בניסיון הראשון (לציון)
+  attempts int not null default 1,
   answered_at timestamptz not null default now(),
+  correct_at timestamptz,
   primary key (participant_id, question_id)
 );
 
@@ -118,6 +121,7 @@ create table if not exists public.winners (
   id bigserial primary key,
   participant_id uuid not null references public.participants(id) on delete cascade,
   prize_id bigint not null references public.prizes(id) on delete restrict,
+  day_n int references public.days(n),
   drawn_at timestamptz not null default now(),
   drawn_by text not null,
   delivered boolean not null default false,

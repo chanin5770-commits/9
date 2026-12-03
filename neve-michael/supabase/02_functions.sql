@@ -89,7 +89,7 @@ language sql stable security definer set search_path = public as $$
     'progress', coalesce((select jsonb_object_agg('d' || day_n, jsonb_build_object('score', score, 'total', total))
                             from public.gate_results where participant_id = p), '{}'::jsonb),
     'tasks', coalesce((select jsonb_object_agg('d' || day_n, true) from public.tasks_done where participant_id = p), '{}'::jsonb),
-    'answered', coalesce((select jsonb_agg(question_id) from public.answers where participant_id = p), '[]'::jsonb)
+    'correct', coalesce((select jsonb_agg(question_id) from public.answers where participant_id = p and correct), '[]'::jsonb)
   );
 $$;
 
@@ -155,43 +155,51 @@ begin
   return public._progress(p);
 end $$;
 
-create or replace function public.light_candle(p_token text, p_day int) returns jsonb
-language plpgsql volatile security definer set search_path = public as $$
-declare p uuid := public._pid(p_token);
-begin
-  if public.day_state(p_day) <> 'open' then raise exception 'day_closed' using errcode = 'P0001'; end if;
-  insert into public.candles(participant_id, day_n) values (p, p_day) on conflict do nothing;
-  return jsonb_build_object('ok', true);
-end $$;
+-- הנר נדלק רק דרך finish_day (אחרי 10 מתוך 10)
+drop function if exists public.light_candle(text,int);
 
--- בדיקת תשובה בשרת. רק הניסיון הראשון נספר לציון.
+-- בדיקת תשובה בשרת. שגויה: מחזירה רק "לא נכון" בלי לחשוף את התשובה.
+-- נכונה: ננעלת. הציון = מספר השאלות שנענו נכון בניסיון הראשון.
 create or replace function public.check_answer(p_token text, p_question text, p_answer jsonb) returns jsonb
 language plpgsql volatile security definer set search_path = public as $$
-declare p uuid := public._pid(p_token); q public.questions; ok boolean;
+declare p uuid := public._pid(p_token); q public.questions; ok boolean; prev public.answers;
 begin
   select * into q from public.questions where id = p_question and active;
   if q is null then raise exception 'bad_question' using errcode = 'P0001'; end if;
   if public.day_state(q.day_n) <> 'open' then raise exception 'day_closed' using errcode = 'P0001'; end if;
+  select * into prev from public.answers where participant_id = p and question_id = q.id for update;
+  if prev.correct then return jsonb_build_object('correct', true, 'locked', true); end if;
   ok := (p_answer = q.answer);
-  insert into public.answers(participant_id, question_id, answer, correct)
-    values (p, q.id, p_answer, ok) on conflict do nothing;
-  return jsonb_build_object('correct', ok, 'answer', q.answer, 'explanation', q.explanation, 'source', q.source);
+  if prev is null then
+    insert into public.answers(participant_id, question_id, answer, correct, first_correct, attempts, correct_at)
+      values (p, q.id, p_answer, ok, ok, 1, case when ok then now() end);
+  else
+    update public.answers set answer = p_answer, correct = ok, attempts = attempts + 1, answered_at = now(),
+           correct_at = case when ok then now() end
+     where participant_id = p and question_id = q.id;
+  end if;
+  return jsonb_build_object('correct', ok);
 end $$;
 
--- סיום שער: הציון מחושב בשרת מתוך התשובות השמורות
+-- סיום שער: רק כשכל השאלות נענו נכון. מדליק את הנר, נכנס להגרלה היומית, ומחזיר סיכום עם התשובות.
 create or replace function public.finish_day(p_token text, p_day int) returns jsonb
 language plpgsql volatile security definer set search_path = public as $$
-declare p uuid := public._pid(p_token); v_total int; answered int; sc int;
+declare p uuid := public._pid(p_token); v_total int; v_ok int; v_first int;
 begin
   select count(*) into v_total from public.questions where day_n = p_day and active;
-  select count(*), count(*) filter (where a.correct) into answered, sc
+  select count(*) filter (where a.correct), count(*) filter (where a.first_correct) into v_ok, v_first
     from public.answers a join public.questions q on q.id = a.question_id
    where a.participant_id = p and q.day_n = p_day and q.active;
-  if v_total = 0 or answered < v_total then raise exception 'not_finished' using errcode = 'P0001'; end if;
-  insert into public.gate_results(participant_id, day_n, score, total) values (p, p_day, sc, v_total)
+  if v_total = 0 or v_ok < v_total then raise exception 'not_finished' using errcode = 'P0001'; end if;
+  insert into public.gate_results(participant_id, day_n, score, total) values (p, p_day, v_first, v_total)
     on conflict (participant_id, day_n) do nothing;
-  return (select jsonb_build_object('score', g.score, 'total', g.total) from public.gate_results g
-           where g.participant_id = p and g.day_n = p_day);
+  insert into public.candles(participant_id, day_n) values (p, p_day) on conflict do nothing;
+  return jsonb_build_object(
+    'score', (select g.score from public.gate_results g where g.participant_id = p and g.day_n = p_day),
+    'total', v_total,
+    'summary', (select jsonb_agg(jsonb_build_object('id', q.id, 'type', q.type, 'prompt', q.prompt, 'options', q.options,
+                  'answer', q.answer, 'explanation', q.explanation, 'source', q.source) order by q.position, q.id)
+                from public.questions q where q.day_n = p_day and q.active));
 end $$;
 
 create or replace function public.complete_task(p_token text, p_day int) returns jsonb
@@ -211,21 +219,15 @@ language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
     'candles', (select count(*) from public.candles c join public.participants p on p.id = c.participant_id where not p.blocked),
     'participants', (select count(*) from public.participants where not blocked),
-    'answers', (select count(*) from public.answers),
+    'answers', (select count(*) from public.answers where correct),
     'tasks', (select count(*) from public.tasks_done));
 $$;
 
--- ---------- זכאות להגרלה (בשרת) ----------
-create or replace function public._eligible(p uuid) returns boolean
+-- ---------- זכאות להגרלה (בשרת): מי שהשלים 10/10 ביום מסוים נכנס להגרלה של אותו יום ----------
+create or replace function public._eligible_days(p uuid) returns text
 language sql stable security definer set search_path = public as $$
-  select not pa.blocked
-     and (select count(*) from public.gate_results g where g.participant_id = p)
-           >= (public._setting('raffle_min_gates', '1'::jsonb))::int
-     and (select count(*) from public.candles c where c.participant_id = p)
-           >= (public._setting('raffle_min_candles', '0'::jsonb))::int
-     and coalesce((select sum(score)::numeric * 100 / nullif(sum(total), 0) from public.gate_results g where g.participant_id = p), 0)
-           >= (public._setting('raffle_min_score_pct', '0'::jsonb))::numeric
-  from public.participants pa where pa.id = p;
+  select string_agg(g.day_n::text, ',' order by g.day_n) from public.gate_results g
+    join public.participants pa on pa.id = g.participant_id where g.participant_id = p and not pa.blocked;
 $$;
 
 -- ---------- פונקציות מנהלים ----------
@@ -238,8 +240,8 @@ end $$;
 
 create or replace function public.admin_participants() returns table (
   id uuid, nickname text, age_group text, login_code text, blocked boolean, registered_at timestamptz, last_seen_at timestamptz,
-  visits bigint, candles bigint, candle_days text, questions_answered bigint, correct bigint, gates bigint,
-  score bigint, total bigint, score_pct numeric, tasks bigint, eligible boolean, prizes text
+  visits bigint, candles bigint, candle_days text, questions_solved bigint, first_try_correct bigint, gates bigint,
+  score bigint, total bigint, score_pct numeric, tasks bigint, eligible_days text, prizes text
 )
 language plpgsql stable security definer set search_path = public as $$
 begin
@@ -249,25 +251,17 @@ begin
     (select count(*) from public.visits v where v.participant_id = pa.id),
     (select count(*) from public.candles c where c.participant_id = pa.id),
     (select string_agg(c.day_n::text, ',' order by c.day_n) from public.candles c where c.participant_id = pa.id),
-    (select count(*) from public.answers a where a.participant_id = pa.id),
     (select count(*) from public.answers a where a.participant_id = pa.id and a.correct),
+    (select count(*) from public.answers a where a.participant_id = pa.id and a.first_correct),
     (select count(*) from public.gate_results g where g.participant_id = pa.id),
     (select coalesce(sum(g.score),0)::bigint from public.gate_results g where g.participant_id = pa.id),
     (select coalesce(sum(g.total),0)::bigint from public.gate_results g where g.participant_id = pa.id),
     (select round(coalesce(sum(g.score)::numeric * 100 / nullif(sum(g.total),0), 0), 1) from public.gate_results g where g.participant_id = pa.id),
     (select count(*) from public.tasks_done t where t.participant_id = pa.id),
-    public._eligible(pa.id),
+    public._eligible_days(pa.id),
     (select string_agg(pr.name || case when w.delivered then ' (נמסר)' else ' (טרם נמסר)' end, '; ')
        from public.winners w join public.prizes pr on pr.id = w.prize_id where w.participant_id = pa.id)
   from public.participants pa order by pa.created_at;
-end $$;
-
-create or replace function public.admin_visits() returns table (nickname text, started_at timestamptz, last_seen_at timestamptz)
-language plpgsql stable security definer set search_path = public as $$
-begin
-  perform public._require_admin();
-  return query select pa.nickname, v.started_at, v.last_seen_at
-    from public.visits v join public.participants pa on pa.id = v.participant_id order by v.started_at desc limit 5000;
 end $$;
 
 create or replace function public.admin_daily() returns table (
@@ -291,8 +285,8 @@ begin
   from ds order by ds.day;
 end $$;
 
--- הגרלה: בוחר משתתף זכאי אקראי שעוד לא זכה, לפרס שנשארו ממנו יחידות
-create or replace function public.admin_draw(p_prize bigint, p_allow_repeat boolean default false) returns jsonb
+-- הגרלה יומית: בוחר באקראי משתתף שהשלים את היום הזה (10/10) ועוד לא זכה
+create or replace function public.admin_draw(p_prize bigint, p_day int, p_allow_repeat boolean default false) returns jsonb
 language plpgsql volatile security definer set search_path = public, extensions as $$
 declare me text := public._require_admin(); pr public.prizes; used int; pick uuid; wid bigint;
 begin
@@ -301,22 +295,45 @@ begin
   select count(*) into used from public.winners where prize_id = p_prize;
   if used >= pr.quantity then raise exception 'prize_exhausted' using errcode = 'P0001'; end if;
   select pa.id into pick from public.participants pa
-   where public._eligible(pa.id)
+   where not pa.blocked
+     and exists (select 1 from public.gate_results g where g.participant_id = pa.id and g.day_n = p_day)
+     and not exists (select 1 from public.winners w where w.participant_id = pa.id and w.day_n = p_day)
      and (p_allow_repeat or not exists (select 1 from public.winners w where w.participant_id = pa.id))
    order by extensions.gen_random_uuid() limit 1;
   if pick is null then raise exception 'no_eligible' using errcode = 'P0001'; end if;
-  insert into public.winners(participant_id, prize_id, drawn_by) values (pick, p_prize, me) returning id into wid;
-  return (select jsonb_build_object('winner_id', wid, 'nickname', nickname, 'age_group', age_group, 'login_code', login_code, 'prize', pr.name)
+  insert into public.winners(participant_id, prize_id, day_n, drawn_by) values (pick, p_prize, p_day, me) returning id into wid;
+  return (select jsonb_build_object('winner_id', wid, 'nickname', nickname, 'age_group', age_group, 'login_code', login_code, 'prize', pr.name, 'day', p_day)
             from public.participants where id = pick);
 end $$;
 
+-- דוח ליום אחד בלבד (להורדת CSV)
+create or replace function public.admin_day_report(p_day int) returns table (
+  nickname text, age_group text, login_code text, completed boolean, completed_at timestamptz,
+  first_try_score int, total int, solved bigint, attempts bigint, candle_lit boolean, task_done boolean, prize text, delivered boolean)
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform public._require_admin();
+  return query
+  select pa.nickname, pa.age_group, pa.login_code, g.participant_id is not null, g.completed_at, g.score, g.total,
+    (select count(*) from public.answers a join public.questions q on q.id = a.question_id where a.participant_id = pa.id and q.day_n = p_day and a.correct),
+    (select coalesce(sum(a.attempts),0)::bigint from public.answers a join public.questions q on q.id = a.question_id where a.participant_id = pa.id and q.day_n = p_day),
+    exists (select 1 from public.candles c where c.participant_id = pa.id and c.day_n = p_day),
+    exists (select 1 from public.tasks_done t where t.participant_id = pa.id and t.day_n = p_day),
+    (select string_agg(pr.name, '; ') from public.winners w join public.prizes pr on pr.id = w.prize_id where w.participant_id = pa.id and w.day_n = p_day),
+    (select bool_and(w.delivered) from public.winners w where w.participant_id = pa.id and w.day_n = p_day)
+  from public.participants pa
+  left join public.gate_results g on g.participant_id = pa.id and g.day_n = p_day
+  where exists (select 1 from public.answers a join public.questions q on q.id = a.question_id where a.participant_id = pa.id and q.day_n = p_day)
+  order by g.completed_at nulls last, pa.nickname;
+end $$;
+
 create or replace function public.admin_winners() returns table (
-  id bigint, nickname text, age_group text, login_code text, prize text, drawn_at timestamptz, drawn_by text,
+  id bigint, nickname text, age_group text, login_code text, prize text, day_n int, drawn_at timestamptz, drawn_by text,
   delivered boolean, delivered_at timestamptz, note text)
 language plpgsql stable security definer set search_path = public as $$
 begin
   perform public._require_admin();
-  return query select w.id, pa.nickname, pa.age_group, pa.login_code, pr.name, w.drawn_at, w.drawn_by, w.delivered, w.delivered_at, w.note
+  return query select w.id, pa.nickname, pa.age_group, pa.login_code, pr.name, w.day_n, w.drawn_at, w.drawn_by, w.delivered, w.delivered_at, w.note
     from public.winners w join public.participants pa on pa.id = w.participant_id join public.prizes pr on pr.id = w.prize_id
    order by w.drawn_at desc;
 end $$;
@@ -361,12 +378,12 @@ create trigger guard_admin_signup before insert on auth.users
 revoke all on all functions in schema public from public, anon, authenticated;
 
 grant execute on function public.get_content(), public.register(text,text,boolean), public.login_with_code(text,text),
-  public.resume(text), public.light_candle(text,int), public.check_answer(text,text,jsonb), public.finish_day(text,int),
+  public.resume(text), public.check_answer(text,text,jsonb), public.finish_day(text,int),
   public.complete_task(text,int), public.community_light()
   to anon, authenticated;
 
-grant execute on function public.is_admin(), public.admin_participants(), public.admin_visits(), public.admin_daily(),
-  public.admin_draw(bigint,boolean), public.admin_winners(), public.admin_set_delivered(bigint,boolean,text),
+grant execute on function public.is_admin(), public.admin_participants(), public.admin_daily(), public.admin_day_report(int),
+  public.admin_draw(bigint,int,boolean), public.admin_winners(), public.admin_set_delivered(bigint,boolean,text),
   public.admin_cancel_win(bigint), public.admin_set_blocked(uuid,boolean), public.day_state(int)
   to authenticated;
 

@@ -92,7 +92,7 @@
       </div>
       <div class="panel">
         <h2>נתוני השתתפות יומיים</h2>
-        <button class="ghost small" data-csv="daily">הורדת דוח יומי (CSV)</button>
+        <div class="row"><div><label for="repDay">הורדת דוח CSV ליום אחד</label><select id="repDay"></select></div><div style="flex:0 0 auto"><button class="ghost small" data-csv="day">הורדת הדוח של היום שנבחר</button></div></div>
         <div class="tablewrap"><table id="tDaily"></table></div>
       </div>
     </div>
@@ -102,10 +102,8 @@
         <h2>משתתפים</h2>
         <div class="row">
           <div><label for="pSearch">חיפוש לפי כינוי</label><input id="pSearch"></div>
-          <div><label for="pFilter">סינון</label><select id="pFilter"><option value="">כולם</option><option value="eligible">זכאים להגרלה</option><option value="winners">זוכים</option></select></div>
+          <div><label for="pFilter">סינון</label><select id="pFilter"><option value="">כולם</option><option value="eligible">השלימו לפחות יום אחד (זכאים)</option><option value="winners">זוכים</option></select></div>
         </div>
-        <button class="ghost small" data-csv="participants">הורדת דוח משתתפים (CSV)</button>
-        <button class="ghost small" data-csv="visits">הורדת יומן כניסות (CSV)</button>
         <p class="muted" id="pCount"></p>
         <div class="tablewrap"><table id="tPart"></table></div>
       </div>
@@ -113,28 +111,20 @@
 
     <div data-tab="raffle">
       <div class="panel">
-        <h2>הגרלה</h2>
+        <h2>הגרלה יומית</h2>
+        <p class="muted">משתתפים בהגרלה של יום מסוים: מי שענה נכון על כל 10 השאלות של אותו יום.</p>
+        <label for="rDay">יום</label><select id="rDay"></select>
         <p class="muted" id="rInfo"></p>
         <label for="rPrize">פרס</label><select id="rPrize"></select>
         <label class="muted"><input type="checkbox" id="rRepeat" style="width:auto"> לאפשר זכייה נוספת למי שכבר זכה</label>
         <button id="btnDraw">מגרילים!</button>
         <div id="rResult"></div>
       </div>
-      <div class="panel">
-        <h2>תנאי זכאות (מחושבים בשרת)</h2>
-        <div class="row">
-          <div><label for="sGates">מינימום שערים שהושלמו</label><input id="sGates" type="number" min="0" max="8"></div>
-          <div><label for="sCandles">מינימום נרות שהודלקו</label><input id="sCandles" type="number" min="0" max="8"></div>
-          <div><label for="sScore">מינימום אחוז הצלחה</label><input id="sScore" type="number" min="0" max="100"></div>
-        </div>
-        <button id="btnSaveSettings">שמירת תנאים</button>
-      </div>
     </div>
 
     <div data-tab="winners">
       <div class="panel">
         <h2>זוכים ומסירת פרסים</h2>
-        <button class="ghost small" data-csv="winners">הורדת דוח זוכים (CSV)</button>
         <div class="tablewrap"><table id="tWin"></table></div>
       </div>
     </div>
@@ -251,6 +241,7 @@
   function renderAll() { renderOverview(); renderParticipants(); renderRaffle(); renderWinners(); renderPrizes(); renderDays(); renderQuestions(); }
 
   function renderOverview() {
+    dayOptions($("repDay"));
     var P = data.participants, c = data.community || {};
     var active = P.filter(function (p) { return !p.blocked; });
     var possible = active.length * 8;
@@ -258,7 +249,7 @@
     $("meterBar").style.width = pct + "%";
     $("meterText").textContent = c.candles + " נרות הודלקו מתוך " + possible + " אפשריים (" + pct + "%).";
     var sum = function (k) { return active.reduce(function (a, p) { return a + Number(p[k] || 0); }, 0); };
-    var stats = [["נרשמו", active.length], ["כניסות", sum("visits")], ["נרות שהודלקו", c.candles], ["שאלות שנפתרו", sum("questions_answered")], ["תשובות נכונות", sum("correct")], ["שערים שהושלמו", sum("gates")], ["משימות שהושלמו", sum("tasks")], ["זכאים להגרלה", active.filter(function (p) { return p.eligible; }).length], ["זכיות", data.winners.length], ["פרסים שנמסרו", data.winners.filter(function (w) { return w.delivered; }).length]];
+    var stats = [["נרשמו", active.length], ["כניסות", sum("visits")], ["נרות שהודלקו", c.candles], ["שאלות שנפתרו", sum("questions_solved")], ["נכונות בניסיון ראשון", sum("first_try_correct")], ["שערים שהושלמו", sum("gates")], ["משימות שהושלמו", sum("tasks")], ["השלימו לפחות יום", active.filter(function (p) { return p.eligible_days; }).length], ["זכיות", data.winners.length], ["פרסים שנמסרו", data.winners.filter(function (w) { return w.delivered; }).length]];
     $("stats").innerHTML = stats.map(function (s) { return '<div class="stat"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>"; }).join("");
     $("tDaily").innerHTML = "<tr><th>תאריך</th><th>נרשמו</th><th>כניסות</th><th>מבקרים שונים</th><th>נרות</th><th>תשובות</th><th>שערים</th><th>משימות</th></tr>" +
       data.daily.map(function (d) { return "<tr><td>" + esc(new Date(d.day).toLocaleDateString("he-IL")) + "</td><td>" + d.registrations + "</td><td>" + d.visits + "</td><td>" + d.unique_visitors + "</td><td>" + d.candles + "</td><td>" + d.answers + "</td><td>" + d.gates + "</td><td>" + d.tasks + "</td></tr>"; }).join("");
@@ -268,7 +259,7 @@
     var q = $("pSearch").value.trim(), f = $("pFilter").value;
     return data.participants.filter(function (p) {
       if (q && p.nickname.indexOf(q) < 0) return false;
-      if (f === "eligible" && !p.eligible) return false;
+      if (f === "eligible" && !p.eligible_days) return false;
       if (f === "winners" && !p.prizes) return false;
       return true;
     });
@@ -276,9 +267,9 @@
   function renderParticipants() {
     var rows = filteredParticipants();
     $("pCount").textContent = rows.length + " משתתפים מוצגים";
-    $("tPart").innerHTML = "<tr><th>כינוי</th><th>גיל</th><th>קוד</th><th>נרשם</th><th>כניסה אחרונה</th><th>כניסות</th><th>נרות (ימים)</th><th>שאלות</th><th>נכונות</th><th>שערים</th><th>ציון</th><th>משימות</th><th>זכאי</th><th>פרסים</th><th></th></tr>" +
+    $("tPart").innerHTML = "<tr><th>כינוי</th><th>גיל</th><th>קוד</th><th>נרשם</th><th>כניסה אחרונה</th><th>כניסות</th><th>נרות (ימים)</th><th>שאלות שנפתרו</th><th>נכון בניסיון ראשון</th><th>ימים שהושלמו</th><th>ציון</th><th>משימות</th><th>זכאי להגרלה בימים</th><th>פרסים</th><th></th></tr>" +
       rows.map(function (p) {
-        return "<tr" + (p.blocked ? ' style="opacity:.5"' : "") + "><td>" + esc(p.nickname) + "</td><td>" + esc(p.age_group) + "</td><td dir=ltr>" + esc(p.login_code) + "</td><td>" + fmt(p.registered_at) + "</td><td>" + fmt(p.last_seen_at) + "</td><td>" + p.visits + "</td><td>" + p.candles + (p.candle_days ? " (" + esc(p.candle_days) + ")" : "") + "</td><td>" + p.questions_answered + "</td><td>" + p.correct + "</td><td>" + p.gates + "</td><td>" + p.score + "/" + p.total + " (" + p.score_pct + "%)</td><td>" + p.tasks + "</td><td class=" + (p.eligible ? "yes>כן" : "no>לא") + "</td><td>" + esc(p.prizes || "") + '</td><td><button class="ghost small" data-block="' + p.id + '" data-v="' + (!p.blocked) + '">' + (p.blocked ? "ביטול חסימה" : "חסימה") + "</button></td></tr>";
+        return "<tr" + (p.blocked ? ' style="opacity:.5"' : "") + "><td>" + esc(p.nickname) + "</td><td>" + esc(p.age_group) + "</td><td dir=ltr>" + esc(p.login_code) + "</td><td>" + fmt(p.registered_at) + "</td><td>" + fmt(p.last_seen_at) + "</td><td>" + p.visits + "</td><td>" + p.candles + (p.candle_days ? " (" + esc(p.candle_days) + ")" : "") + "</td><td>" + p.questions_solved + "</td><td>" + p.first_try_correct + "</td><td>" + p.gates + "</td><td>" + p.score + "/" + p.total + " (" + p.score_pct + "%)</td><td>" + p.tasks + "</td><td class=" + (p.eligible_days ? "yes>" + esc(p.eligible_days) : "no>—") + "</td><td>" + esc(p.prizes || "") + '</td><td><button class="ghost small" data-block="' + p.id + '" data-v="' + (!p.blocked) + '">' + (p.blocked ? "ביטול חסימה" : "חסימה") + "</button></td></tr>";
       }).join("");
   }
   $("pSearch").addEventListener("input", renderParticipants);
@@ -291,39 +282,35 @@
   });
 
   function prizeLeft(p) { return p.quantity - data.winners.filter(function (w) { return w.prize === p.name; }).length; }
+  function dayOptions(sel) {
+    var cur = sel.value;
+    sel.innerHTML = data.days.map(function (d) { return '<option value="' + d.n + '">יום ' + d.n + ": " + esc(d.title) + "</option>"; }).join("");
+    if (cur) sel.value = cur;
+  }
   function renderRaffle() {
-    var elig = data.participants.filter(function (p) { return p.eligible; });
-    var notWon = elig.filter(function (p) { return !p.prizes; });
-    $("rInfo").textContent = elig.length + " זכאים להגרלה, מתוכם " + notWon.length + " שעוד לא זכו.";
+    dayOptions($("rDay"));
+    var d = $("rDay").value;
+    var done = data.participants.filter(function (p) { return !p.blocked && p.eligible_days && p.eligible_days.split(",").indexOf(d) >= 0; });
+    var wonToday = data.winners.filter(function (w) { return String(w.day_n) === d; }).length;
+    $("rInfo").textContent = done.length + " משתתפים השלימו את יום " + d + " ונכנסו להגרלה שלו. כבר הוגרלו ביום הזה: " + wonToday + ".";
     var act = data.prizes.filter(function (p) { return p.active; });
     $("rPrize").innerHTML = act.length ? act.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + " (נשארו " + Math.max(0, prizeLeft(p)) + ")</option>"; }).join("") : '<option value="">קודם הוסיפו פרס בלשונית "פרסים"</option>';
-    var s = data.settings;
-    $("sGates").value = s.raffle_min_gates != null ? s.raffle_min_gates : 1;
-    $("sCandles").value = s.raffle_min_candles != null ? s.raffle_min_candles : 0;
-    $("sScore").value = s.raffle_min_score_pct != null ? s.raffle_min_score_pct : 0;
   }
+  $("rDay").addEventListener("change", renderRaffle);
   $("btnDraw").addEventListener("click", async function () {
     var id = Number($("rPrize").value); if (!id) return msg("בחרו פרס.");
     this.disabled = true; msg("");
     try {
-      var w = await rpc("admin_draw", { p_prize: id, p_allow_repeat: $("rRepeat").checked });
-      $("rResult").innerHTML = '<div class="winner">הזוכה ב' + esc(w.prize) + ":<b>" + esc(w.nickname) + '</b><span class="muted">' + esc(w.age_group) + " · קוד " + esc(w.login_code) + "</span></div>";
+      var w = await rpc("admin_draw", { p_prize: id, p_day: Number($("rDay").value), p_allow_repeat: $("rRepeat").checked });
+      $("rResult").innerHTML =  '<div class="winner">הזוכה ב' + esc(w.prize) + " · יום " + w.day + ":<b>" + esc(w.nickname) + '</b><span class="muted">' + esc(w.age_group) + " · קוד " + esc(w.login_code) + "</span></div>";
       await loadAll();
     } catch (err) { msg(errHe(err)); }
     this.disabled = false;
   });
-  $("btnSaveSettings").addEventListener("click", async function () {
-    try {
-      var rows = [["raffle_min_gates", Number($("sGates").value) || 0], ["raffle_min_candles", Number($("sCandles").value) || 0], ["raffle_min_score_pct", Number($("sScore").value) || 0]];
-      for (var i = 0; i < rows.length; i++) await api("settings?key=eq." + rows[i][0], { method: "PATCH", body: { value: rows[i][1], updated_at: new Date().toISOString() } });
-      msg("התנאים נשמרו. הזכאות חושבה מחדש בשרת.", "ok"); await loadAll();
-    } catch (err) { msg(errHe(err)); }
-  });
-
   function renderWinners() {
-    $("tWin").innerHTML = "<tr><th>זוכה</th><th>גיל</th><th>קוד</th><th>פרס</th><th>הוגרל</th><th>על ידי</th><th>נמסר?</th><th>הערה</th><th></th></tr>" +
+    $("tWin").innerHTML = "<tr><th>זוכה</th><th>גיל</th><th>קוד</th><th>פרס</th><th>יום</th><th>הוגרל</th><th>על ידי</th><th>נמסר?</th><th>הערה</th><th></th></tr>" +
       data.winners.map(function (w) {
-        return "<tr><td>" + esc(w.nickname) + "</td><td>" + esc(w.age_group) + "</td><td dir=ltr>" + esc(w.login_code) + "</td><td>" + esc(w.prize) + "</td><td>" + fmt(w.drawn_at) + "</td><td>" + esc(w.drawn_by) + '</td><td><label style="margin:0;color:inherit"><input type="checkbox" style="width:auto" data-deliver="' + w.id + '"' + (w.delivered ? " checked" : "") + "> " + (w.delivered ? "נמסר " + fmt(w.delivered_at) : "טרם נמסר") + '</label></td><td><input data-note="' + w.id + '" value="' + esc(w.note) + '" style="min-width:140px"></td><td><button class="ghost small" data-cancel="' + w.id + '">ביטול זכייה</button></td></tr>';
+        return "<tr><td>" + esc(w.nickname) + "</td><td>" + esc(w.age_group) + "</td><td dir=ltr>" + esc(w.login_code) + "</td><td>" + esc(w.prize) + "</td><td>" + (w.day_n || "") + "</td><td>" + fmt(w.drawn_at) + "</td><td>" + esc(w.drawn_by) + '</td><td><label style="margin:0;color:inherit"><input type="checkbox" style="width:auto" data-deliver="' + w.id + '"' + (w.delivered ? " checked" : "") + "> " + (w.delivered ? "נמסר " + fmt(w.delivered_at) : "טרם נמסר") + '</label></td><td><input data-note="' + w.id + '" value="' + esc(w.note) + '" style="min-width:140px"></td><td><button class="ghost small" data-cancel="' + w.id + '">ביטול זכייה</button></td></tr>';
       }).join("");
   }
   $("tWin").addEventListener("change", async function (e) {
@@ -427,13 +414,12 @@
     var b = e.target.closest("[data-csv]"); if (!b) return;
     var k = b.dataset.csv;
     try {
-      if (k === "participants") csv("participants", ["כינוי", "קבוצת גיל", "קוד", "נרשם", "כניסה אחרונה", "כניסות", "נרות", "ימי נרות", "שאלות שנפתרו", "נכונות", "שערים", "ציון", "מתוך", "אחוז", "משימות", "זכאי להגרלה", "פרסים", "חסום"],
-        data.participants.map(function (p) { return [p.nickname, p.age_group, p.login_code, fmt(p.registered_at), fmt(p.last_seen_at), p.visits, p.candles, p.candle_days, p.questions_answered, p.correct, p.gates, p.score, p.total, p.score_pct, p.tasks, p.eligible ? "כן" : "לא", p.prizes, p.blocked ? "כן" : "לא"]; }));
-      if (k === "winners") csv("winners", ["זוכה", "קבוצת גיל", "קוד", "פרס", "הוגרל", "על ידי", "נמסר", "מתי נמסר", "הערה"],
-        data.winners.map(function (w) { return [w.nickname, w.age_group, w.login_code, w.prize, fmt(w.drawn_at), w.drawn_by, w.delivered ? "כן" : "לא", fmt(w.delivered_at), w.note]; }));
-      if (k === "daily") csv("daily", ["תאריך", "נרשמו", "כניסות", "מבקרים שונים", "נרות", "תשובות", "שערים", "משימות"],
-        data.daily.map(function (d) { return [d.day, d.registrations, d.visits, d.unique_visitors, d.candles, d.answers, d.gates, d.tasks]; }));
-      if (k === "visits") { var v = await rpc("admin_visits"); csv("visits", ["כינוי", "תחילת כניסה", "פעילות אחרונה"], v.map(function (x) { return [x.nickname, fmt(x.started_at), fmt(x.last_seen_at)]; })); }
+      if (k === "day") {
+        var n = Number($("repDay").value);
+        var r = await rpc("admin_day_report", { p_day: n });
+        csv("neve-michael-day-" + n, ["כינוי", "קבוצת גיל", "קוד", "השלים 10/10", "מתי השלים", "ציון (ניסיון ראשון)", "מתוך", "שאלות שנפתרו", "סה\"כ ניסיונות", "נר דלק", "משימה הושלמה", "פרס ביום הזה", "פרס נמסר"],
+          r.map(function (x) { return [x.nickname, x.age_group, x.login_code, x.completed ? "כן" : "לא", fmt(x.completed_at), x.first_try_score == null ? "" : x.first_try_score, x.total == null ? "" : x.total, x.solved, x.attempts, x.candle_lit ? "כן" : "לא", x.task_done ? "כן" : "לא", x.prize || "", x.prize ? (x.delivered ? "כן" : "לא") : ""]; }));
+      }
     } catch (err) { msg(errHe(err)); }
   });
 
