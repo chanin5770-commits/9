@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ניהול · משימת האור</title>
+<script src="config.js"></script>
+<style>
+  :root { --bg:#0b1240; --panel:#141d5e; --panel2:#0f1750; --gold:#d9b24c; --gold2:#ffd96b; --text:#fff4d6; --muted:#c9bf9f; --ok:#3fbf7f; --bad:#e0645c; --line:rgba(217,178,76,.35); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif; }
+  header { padding:16px; text-align:center; border-bottom:1px solid var(--line); }
+  header h1 { margin:0; color:var(--gold2); font-size:24px; }
+  header p { margin:4px 0 0; color:var(--muted); font-size:14px; }
+  main { max-width:1100px; margin:0 auto; padding:12px 16px 60px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; margin:12px 0; }
+  h2 { color:var(--gold2); margin:0 0 10px; font-size:20px; }
+  label { display:block; margin:8px 0 4px; color:var(--muted); font-size:14px; }
+  input, select, textarea { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--panel2); color:var(--text); font:inherit; }
+  textarea { min-height:70px; }
+  button, .btn { min-height:44px; padding:0 18px; border:0; border-radius:22px; background:linear-gradient(#ffd96b,#d9a92e); color:#0b1240; font:inherit; font-weight:700; cursor:pointer; margin:6px 0 0 6px; }
+  button.ghost { background:transparent; color:var(--gold2); border:1px solid var(--gold); font-weight:500; }
+  button.small { min-height:34px; padding:0 12px; font-size:14px; }
+  button:disabled { opacity:.5; cursor:default; }
+  nav { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0; }
+  nav button { margin:0; background:transparent; color:var(--text); border:1px solid var(--gold); font-weight:500; }
+  nav button[aria-current="true"] { background:linear-gradient(#ffd96b,#d9a92e); color:#0b1240; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; }
+  .stat { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px; text-align:center; }
+  .stat b { display:block; font-size:28px; color:var(--gold2); }
+  .stat span { color:var(--muted); font-size:13px; }
+  .meter { height:22px; background:var(--panel2); border:1px solid var(--line); border-radius:11px; overflow:hidden; margin:8px 0; }
+  .meter i { display:block; height:100%; background:linear-gradient(90deg,#ffb627,#ffe08a); }
+  .tablewrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  table { border-collapse:collapse; width:100%; font-size:14px; }
+  th, td { border-bottom:1px solid var(--line); padding:8px 6px; text-align:right; white-space:nowrap; }
+  th { color:var(--gold2); position:sticky; top:0; background:var(--panel); }
+  .yes { color:var(--ok); font-weight:700; } .no { color:var(--muted); }
+  .msg { padding:10px 12px; border-radius:10px; margin:8px 0; }
+  .msg.err { background:rgba(224,100,92,.18); border:1px solid var(--bad); }
+  .msg.ok { background:rgba(63,191,127,.15); border:1px solid var(--ok); }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
+  .row > * { flex:1 1 180px; }
+  .winner { text-align:center; font-size:22px; padding:20px; border:2px dashed var(--gold); border-radius:16px; margin:12px 0; }
+  .winner b { display:block; font-size:34px; color:var(--gold2); }
+  .q { border:1px solid var(--line); border-radius:12px; padding:12px; margin:10px 0; background:var(--panel2); }
+  .muted { color:var(--muted); font-size:13px; }
+  .hidden { display:none !important; }
+  a { color:var(--gold2); }
+</style>
+</head>
+<body>
+<header>
+  <h1>מערכת הניהול · משימת האור</h1>
+  <p>מדליקים את נווה מיכאל · גישה לחני ולמנדי בלבד</p>
+</header>
+<main>
+  <div id="msg"></div>
+
+  <!-- כניסה -->
+  <section id="login" class="panel hidden">
+    <h2>כניסת מנהלים</h2>
+    <label for="em">אימייל</label><input id="em" type="email" autocomplete="username" dir="ltr">
+    <label for="pw">סיסמה</label><input id="pw" type="password" autocomplete="current-password" dir="ltr">
+    <button id="btnLogin">כניסה</button>
+    <button id="btnFirst" class="ghost">כניסה ראשונה: בחירת סיסמה</button>
+    <button id="btnForgot" class="ghost">שכחתי סיסמה</button>
+    <p class="muted">בכניסה הראשונה: כתבו את האימייל שלכם, בחרו סיסמה (לפחות 8 תווים) ולחצו "כניסה ראשונה". רק שני המיילים המורשים יכולים ליצור חשבון.</p>
+  </section>
+
+  <section id="recovery" class="panel hidden">
+    <h2>בחירת סיסמה חדשה</h2>
+    <label for="npw">סיסמה חדשה (לפחות 8 תווים)</label><input id="npw" type="password" autocomplete="new-password" dir="ltr">
+    <button id="btnSetPw">שמירה</button>
+  </section>
+
+  <!-- אפליקציה -->
+  <section id="app" class="hidden">
+    <div class="row" style="align-items:center">
+      <p id="who" class="muted" style="margin:0"></p>
+      <div style="flex:0 0 auto"><button class="ghost small" id="btnRefresh">רענון נתונים</button><button class="ghost small" id="btnLogout">יציאה</button></div>
+    </div>
+    <nav id="tabs"></nav>
+
+    <div data-tab="overview">
+      <div class="panel">
+        <h2>מד האור הקהילתי</h2>
+        <div class="meter"><i id="meterBar" style="width:0"></i></div>
+        <p id="meterText" class="muted"></p>
+        <div class="stats" id="stats"></div>
+      </div>
+      <div class="panel">
+        <h2>נתוני השתתפות יומיים</h2>
+        <button class="ghost small" data-csv="daily">הורדת דוח יומי (CSV)</button>
+        <div class="tablewrap"><table id="tDaily"></table></div>
+      </div>
+    </div>
+
+    <div data-tab="participants">
+      <div class="panel">
+        <h2>משתתפים</h2>
+        <div class="row">
+          <div><label for="pSearch">חיפוש לפי כינוי</label><input id="pSearch"></div>
+          <div><label for="pFilter">סינון</label><select id="pFilter"><option value="">כולם</option><option value="eligible">זכאים להגרלה</option><option value="winners">זוכים</option></select></div>
+        </div>
+        <button class="ghost small" data-csv="participants">הורדת דוח משתתפים (CSV)</button>
+        <button class="ghost small" data-csv="visits">הורדת יומן כניסות (CSV)</button>
+        <p class="muted" id="pCount"></p>
+        <div class="tablewrap"><table id="tPart"></table></div>
+      </div>
+    </div>
+
+    <div data-tab="raffle">
+      <div class="panel">
+        <h2>הגרלה</h2>
+        <p class="muted" id="rInfo"></p>
+        <label for="rPrize">פרס</label><select id="rPrize"></select>
+        <label class="muted"><input type="checkbox" id="rRepeat" style="width:auto"> לאפשר זכייה נוספת למי שכבר זכה</label>
+        <button id="btnDraw">מגרילים!</button>
+        <div id="rResult"></div>
+      </div>
+      <div class="panel">
+        <h2>תנאי זכאות (מחושבים בשרת)</h2>
+        <div class="row">
+          <div><label for="sGates">מינימום שערים שהושלמו</label><input id="sGates" type="number" min="0" max="8"></div>
+          <div><label for="sCandles">מינימום נרות שהודלקו</label><input id="sCandles" type="number" min="0" max="8"></div>
+          <div><label for="sScore">מינימום אחוז הצלחה</label><input id="sScore" type="number" min="0" max="100"></div>
+        </div>
+        <button id="btnSaveSettings">שמירת תנאים</button>
+      </div>
+    </div>
+
+    <div data-tab="winners">
+      <div class="panel">
+        <h2>זוכים ומסירת פרסים</h2>
+        <button class="ghost small" data-csv="winners">הורדת דוח זוכים (CSV)</button>
+        <div class="tablewrap"><table id="tWin"></table></div>
+      </div>
+    </div>
+
+    <div data-tab="prizes">
+      <div class="panel">
+        <h2>הוספת פרס</h2>
+        <div class="row">
+          <div><label for="prName">שם הפרס</label><input id="prName"></div>
+          <div><label for="prQty">כמות</label><input id="prQty" type="number" min="1" value="1"></div>
+        </div>
+        <label for="prDesc">תיאור (לא חובה)</label><input id="prDesc">
+        <button id="btnAddPrize">הוספה</button>
+      </div>
+      <div class="panel"><h2>הפרסים</h2><div id="prList"></div></div>
+    </div>
+
+    <div data-tab="days">
+      <div class="panel">
+        <h2>פתיחה ונעילה של ימים</h2>
+        <p class="muted">"אוטומטי" = נפתח בשעה שנקבעה ונסגר בשבת. "פתוח" = פתוח עכשיו (גם בשבת). "נעול" = סגור לכולם.</p>
+        <div id="daysList"></div>
+      </div>
+    </div>
+
+    <div data-tab="questions">
+      <div class="panel">
+        <h2>עריכת שאלות</h2>
+        <label for="qDay">יום</label><select id="qDay"></select>
+        <div id="qList"></div>
+        <button class="ghost" id="btnAddQ">הוספת שאלה חדשה ליום הזה</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var CFG = window.NM_CONFIG || {};
+  var SKEY = "nm.admin.session.v1";
+  var session = null;
+  var data = { participants: [], winners: [], prizes: [], days: [], questions: [], daily: [], settings: {}, community: null };
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var fmt = function (t) { if (!t) return ""; var d = new Date(t); return d.toLocaleString("he-IL", { timeZone: "Asia/Jerusalem", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); };
+  var STATE_HE = { open: "פתוח עכשיו", not_yet: "עוד לא נפתח", shabbat: "סגור בשבת", locked: "נעול", empty: "אין שאלות" };
+
+  function msg(text, kind) { $("msg").innerHTML = text ? '<div class="msg ' + (kind || "err") + '" role="' + (kind === "ok" ? "status" : "alert") + '">' + esc(text) + "</div>" : ""; if (text) window.scrollTo({ top: 0, behavior: "smooth" }); }
+  function errHe(e) {
+    var m = (e && (e.message || e.msg || e.error_description || e.error)) || "";
+    if (/Invalid login credentials/i.test(m)) return "האימייל או הסיסמה לא נכונים.";
+    if (/signup_not_allowed|Database error saving new user/i.test(m)) return "האימייל הזה לא ברשימת המנהלים המורשים.";
+    if (/already registered|already been registered/i.test(m)) return "כבר יש חשבון לאימייל הזה. היכנסו עם הסיסמה, או לחצו 'שכחתי סיסמה'.";
+    if (/Password should be|weak/i.test(m)) return "הסיסמה קצרה או חלשה מדי. בחרו לפחות 8 תווים.";
+    if (/not_admin|permission denied|JWT/i.test(m)) return "אין הרשאת ניהול. התחברו מחדש.";
+    if (/no_eligible/.test(m)) return "אין משתתפים זכאים שעוד לא זכו.";
+    if (/prize_exhausted/.test(m)) return "כל היחידות של הפרס הזה כבר הוגרלו.";
+    if (/Email not confirmed/i.test(m)) return "צריך לאשר את האימייל דרך הקישור שנשלח אליכם.";
+    if (/rate limit|security purposes/i.test(m)) return "יותר מדי ניסיונות. חכו כמה דקות ונסו שוב.";
+    return "שגיאה: " + m;
+  }
+
+  // ---------- Auth ----------
+  async function authCall(path, body, token) {
+    var h = { apikey: CFG.anonKey, "Content-Type": "application/json" };
+    if (token) h.Authorization = "Bearer " + token;
+    var r = await fetch(CFG.url + "/auth/v1/" + path, { method: path === "user" ? "PUT" : "POST", headers: h, body: JSON.stringify(body || {}) });
+    var j = null; try { j = await r.json(); } catch (_) {}
+    if (!r.ok) throw (j || { message: "http_" + r.status });
+    return j;
+  }
+  function saveSession(s) {
+    session = s ? { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: Date.now() + (s.expires_in || 3600) * 1000, email: (s.user && s.user.email) || (session && session.email) } : null;
+    try { s ? localStorage.setItem(SKEY, JSON.stringify(session)) : localStorage.removeItem(SKEY); } catch (_) {}
+  }
+  async function token() {
+    if (!session) throw { message: "JWT missing" };
+    if (Date.now() > session.expires_at - 60000) saveSession(await authCall("token?grant_type=refresh_token", { refresh_token: session.refresh_token }));
+    return session.access_token;
+  }
+  async function api(path, opts) {
+    opts = opts || {};
+    var h = { apikey: CFG.anonKey, Authorization: "Bearer " + (await token()), "Content-Type": "application/json", Prefer: "return=representation" };
+    var r = await fetch(CFG.url + "/rest/v1/" + path, { method: opts.method || "GET", headers: h, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    var t = await r.text(); var j = null; try { j = t ? JSON.parse(t) : null; } catch (_) {}
+    if (!r.ok) throw (j || { message: "http_" + r.status });
+    return j;
+  }
+  var rpc = function (fn, args) { return api("rpc/" + fn, { method: "POST", body: args || {} }); };
+
+  // ---------- Tabs ----------
+  var TABS = [["overview", "סקירה"], ["participants", "משתתפים"], ["raffle", "הגרלה"], ["winners", "זוכים ופרסים שנמסרו"], ["prizes", "פרסים"], ["days", "ימים"], ["questions", "שאלות"]];
+  function showTab(name) {
+    document.querySelectorAll("[data-tab]").forEach(function (el) { el.classList.toggle("hidden", el.getAttribute("data-tab") !== name); });
+    document.querySelectorAll("#tabs button").forEach(function (b) { b.setAttribute("aria-current", b.dataset.t === name ? "true" : "false"); });
+    try { sessionStorage.setItem("nm.admin.tab", name); } catch (_) {}
+  }
+  $("tabs").innerHTML = TABS.map(function (t) { return '<button type="button" data-t="' + t[0] + '">' + t[1] + "</button>"; }).join("");
+  $("tabs").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) showTab(b.dataset.t); });
+
+  // ---------- Load ----------
+  async function loadAll() {
+    var res = await Promise.all([
+      rpc("admin_participants"), rpc("admin_winners"), api("prizes?select=*&order=id"), api("days?select=*&order=n"),
+      api("questions?select=*&order=day_n,position,id"), rpc("admin_daily"), api("settings?select=*"),
+      rpc("community_light"), Promise.all([1, 2, 3, 4, 5, 6, 7, 8].map(function (n) { return rpc("day_state", { d: n }); }))
+    ]);
+    data.participants = res[0]; data.winners = res[1]; data.prizes = res[2]; data.days = res[3]; data.questions = res[4]; data.daily = res[5];
+    data.settings = {}; res[6].forEach(function (s) { data.settings[s.key] = s.value; });
+    data.community = res[7]; data.states = res[8];
+    renderAll();
+  }
+  function renderAll() { renderOverview(); renderParticipants(); renderRaffle(); renderWinners(); renderPrizes(); renderDays(); renderQuestions(); }
+
+  function renderOverview() {
+    var P = data.participants, c = data.community || {};
+    var active = P.filter(function (p) { return !p.blocked; });
+    var possible = active.length * 8;
+    var pct = possible ? Math.round(c.candles * 100 / possible) : 0;
+    $("meterBar").style.width = pct + "%";
+    $("meterText").textContent = c.candles + " נרות הודלקו מתוך " + possible + " אפשריים (" + pct + "%).";
+    var sum = function (k) { return active.reduce(function (a, p) { return a + Number(p[k] || 0); }, 0); };
+    var stats = [["נרשמו", active.length], ["כניסות", sum("visits")], ["נרות שהודלקו", c.candles], ["שאלות שנפתרו", sum("questions_answered")], ["תשובות נכונות", sum("correct")], ["שערים שהושלמו", sum("gates")], ["משימות שהושלמו", sum("tasks")], ["זכאים להגרלה", active.filter(function (p) { return p.eligible; }).length], ["זכיות", data.winners.length], ["פרסים שנמסרו", data.winners.filter(function (w) { return w.delivered; }).length]];
+    $("stats").innerHTML = stats.map(function (s) { return '<div class="stat"><b>' + s[1] + "</b><span>" + s[0] + "</span></div>"; }).join("");
+    $("tDaily").innerHTML = "<tr><th>תאריך</th><th>נרשמו</th><th>כניסות</th><th>מבקרים שונים</th><th>נרות</th><th>תשובות</th><th>שערים</th><th>משימות</th></tr>" +
+      data.daily.map(function (d) { return "<tr><td>" + esc(new Date(d.day).toLocaleDateString("he-IL")) + "</td><td>" + d.registrations + "</td><td>" + d.visits + "</td><td>" + d.unique_visitors + "</td><td>" + d.candles + "</td><td>" + d.answers + "</td><td>" + d.gates + "</td><td>" + d.tasks + "</td></tr>"; }).join("");
+  }
+
+  function filteredParticipants() {
+    var q = $("pSearch").value.trim(), f = $("pFilter").value;
+    return data.participants.filter(function (p) {
+      if (q && p.nickname.indexOf(q) < 0) return false;
+      if (f === "eligible" && !p.eligible) return false;
+      if (f === "winners" && !p.prizes) return false;
+      return true;
+    });
+  }
+  function renderParticipants() {
+    var rows = filteredParticipants();
+    $("pCount").textContent = rows.length + " משתתפים מוצגים";
+    $("tPart").innerHTML = "<tr><th>כינוי</th><th>גיל</th><th>קוד</th><th>נרשם</th><th>כניסה אחרונה</th><th>כניסות</th><th>נרות (ימים)</th><th>שאלות</th><th>נכונות</th><th>שערים</th><th>ציון</th><th>משימות</th><th>זכאי</th><th>פרסים</th><th></th></tr>" +
+      rows.map(function (p) {
+        return "<tr" + (p.blocked ? ' style="opacity:.5"' : "") + "><td>" + esc(p.nickname) + "</td><td>" + esc(p.age_group) + "</td><td dir=ltr>" + esc(p.login_code) + "</td><td>" + fmt(p.registered_at) + "</td><td>" + fmt(p.last_seen_at) + "</td><td>" + p.visits + "</td><td>" + p.candles + (p.candle_days ? " (" + esc(p.candle_days) + ")" : "") + "</td><td>" + p.questions_answered + "</td><td>" + p.correct + "</td><td>" + p.gates + "</td><td>" + p.score + "/" + p.total + " (" + p.score_pct + "%)</td><td>" + p.tasks + "</td><td class=" + (p.eligible ? "yes>כן" : "no>לא") + "</td><td>" + esc(p.prizes || "") + '</td><td><button class="ghost small" data-block="' + p.id + '" data-v="' + (!p.blocked) + '">' + (p.blocked ? "ביטול חסימה" : "חסימה") + "</button></td></tr>";
+      }).join("");
+  }
+  $("pSearch").addEventListener("input", renderParticipants);
+  $("pFilter").addEventListener("change", renderParticipants);
+  $("tPart").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-block]"); if (!b) return;
+    var v = b.dataset.v === "true";
+    if (v && !confirm("לחסום את המשתתף? הוא לא יוכל להמשיך ולא ייכלל בהגרלות.")) return;
+    try { await rpc("admin_set_blocked", { p_participant: b.dataset.block, p_blocked: v }); await loadAll(); } catch (err) { msg(errHe(err)); }
+  });
+
+  function prizeLeft(p) { return p.quantity - data.winners.filter(function (w) { return w.prize === p.name; }).length; }
+  function renderRaffle() {
+    var elig = data.participants.filter(function (p) { return p.eligible; });
+    var notWon = elig.filter(function (p) { return !p.prizes; });
+    $("rInfo").textContent = elig.length + " זכאים להגרלה, מתוכם " + notWon.length + " שעוד לא זכו.";
+    var act = data.prizes.filter(function (p) { return p.active; });
+    $("rPrize").innerHTML = act.length ? act.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + " (נשארו " + Math.max(0, prizeLeft(p)) + ")</option>"; }).join("") : '<option value="">קודם הוסיפו פרס בלשונית "פרסים"</option>';
+    var s = data.settings;
+    $("sGates").value = s.raffle_min_gates != null ? s.raffle_min_gates : 1;
+    $("sCandles").value = s.raffle_min_candles != null ? s.raffle_min_candles : 0;
+    $("sScore").value = s.raffle_min_score_pct != null ? s.raffle_min_score_pct : 0;
+  }
+  $("btnDraw").addEventListener("click", async function () {
+    var id = Number($("rPrize").value); if (!id) return msg("בחרו פרס.");
+    this.disabled = true; msg("");
+    try {
+      var w = await rpc("admin_draw", { p_prize: id, p_allow_repeat: $("rRepeat").checked });
+      $("rResult").innerHTML = '<div class="winner">הזוכה ב' + esc(w.prize) + ":<b>" + esc(w.nickname) + '</b><span class="muted">' + esc(w.age_group) + " · קוד " + esc(w.login_code) + "</span></div>";
+      await loadAll();
+    } catch (err) { msg(errHe(err)); }
+    this.disabled = false;
+  });
+  $("btnSaveSettings").addEventListener("click", async function () {
+    try {
+      var rows = [["raffle_min_gates", Number($("sGates").value) || 0], ["raffle_min_candles", Number($("sCandles").value) || 0], ["raffle_min_score_pct", Number($("sScore").value) || 0]];
+      for (var i = 0; i < rows.length; i++) await api("settings?key=eq." + rows[i][0], { method: "PATCH", body: { value: rows[i][1], updated_at: new Date().toISOString() } });
+      msg("התנאים נשמרו. הזכאות חושבה מחדש בשרת.", "ok"); await loadAll();
+    } catch (err) { msg(errHe(err)); }
+  });
+
+  function renderWinners() {
+    $("tWin").innerHTML = "<tr><th>זוכה</th><th>גיל</th><th>קוד</th><th>פרס</th><th>הוגרל</th><th>על ידי</th><th>נמסר?</th><th>הערה</th><th></th></tr>" +
+      data.winners.map(function (w) {
+        return "<tr><td>" + esc(w.nickname) + "</td><td>" + esc(w.age_group) + "</td><td dir=ltr>" + esc(w.login_code) + "</td><td>" + esc(w.prize) + "</td><td>" + fmt(w.drawn_at) + "</td><td>" + esc(w.drawn_by) + '</td><td><label style="margin:0;color:inherit"><input type="checkbox" style="width:auto" data-deliver="' + w.id + '"' + (w.delivered ? " checked" : "") + "> " + (w.delivered ? "נמסר " + fmt(w.delivered_at) : "טרם נמסר") + '</label></td><td><input data-note="' + w.id + '" value="' + esc(w.note) + '" style="min-width:140px"></td><td><button class="ghost small" data-cancel="' + w.id + '">ביטול זכייה</button></td></tr>';
+      }).join("");
+  }
+  $("tWin").addEventListener("change", async function (e) {
+    var t = e.target;
+    try {
+      if (t.dataset.deliver) await rpc("admin_set_delivered", { p_winner: Number(t.dataset.deliver), p_delivered: t.checked, p_note: null });
+      if (t.dataset.note) { var w = data.winners.find(function (x) { return String(x.id) === t.dataset.note; }); await rpc("admin_set_delivered", { p_winner: Number(t.dataset.note), p_delivered: w.delivered, p_note: t.value }); }
+      await loadAll();
+    } catch (err) { msg(errHe(err)); }
+  });
+  $("tWin").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-cancel]"); if (!b) return;
+    if (!confirm("לבטל את הזכייה? הפרס יחזור להגרלה.")) return;
+    try { await rpc("admin_cancel_win", { p_winner: Number(b.dataset.cancel) }); await loadAll(); } catch (err) { msg(errHe(err)); }
+  });
+
+  function renderPrizes() {
+    $("prList").innerHTML = data.prizes.length ? data.prizes.map(function (p) {
+      return '<div class="q"><div class="row"><div><label>שם</label><input data-pf="name" data-id="' + p.id + '" value="' + esc(p.name) + '"></div><div><label>כמות</label><input type="number" min="0" data-pf="quantity" data-id="' + p.id + '" value="' + p.quantity + '"></div></div><label>תיאור</label><input data-pf="description" data-id="' + p.id + '" value="' + esc(p.description) + '"><label class="muted"><input type="checkbox" style="width:auto" data-pf="active" data-id="' + p.id + '"' + (p.active ? " checked" : "") + '> פעיל בהגרלות</label><p class="muted">הוגרלו: ' + (p.quantity - prizeLeft(p)) + " · נשארו: " + Math.max(0, prizeLeft(p)) + '</p><button class="small" data-psave="' + p.id + '">שמירה</button></div>';
+    }).join("") : '<p class="muted">עוד אין פרסים.</p>';
+  }
+  $("btnAddPrize").addEventListener("click", async function () {
+    var name = $("prName").value.trim(); if (!name) return msg("כתבו שם לפרס.");
+    try { await api("prizes", { method: "POST", body: { name: name, quantity: Math.max(1, Number($("prQty").value) || 1), description: $("prDesc").value.trim() } }); $("prName").value = ""; $("prDesc").value = ""; msg("הפרס נוסף.", "ok"); await loadAll(); } catch (err) { msg(errHe(err)); }
+  });
+  $("prList").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-psave]"); if (!b) return;
+    var id = b.dataset.psave, body = {};
+    document.querySelectorAll('[data-pf][data-id="' + id + '"]').forEach(function (el) { body[el.dataset.pf] = el.type === "checkbox" ? el.checked : el.type === "number" ? Number(el.value) : el.value; });
+    try { await api("prizes?id=eq." + id, { method: "PATCH", body: body }); msg("הפרס עודכן.", "ok"); await loadAll(); } catch (err) { msg(errHe(err)); }
+  });
+
+  function toLocalInput(t) { var d = new Date(new Date(t).toLocaleString("en-US", { timeZone: "Asia/Jerusalem" })); var p = function (n) { return String(n).padStart(2, "0"); }; return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()); }
+  function renderDays() {
+    $("daysList").innerHTML = data.days.map(function (d, i) {
+      return '<div class="q"><h2 style="font-size:17px">יום ' + d.n + ": " + esc(d.title) + ' <span class="muted">(' + (STATE_HE[data.states[i]] || data.states[i]) + ")</span></h2>" +
+        '<div class="row"><div><label>מצב</label><select data-df="manual_state" data-n="' + d.n + '"><option value="auto"' + (d.manual_state === "auto" ? " selected" : "") + '>אוטומטי לפי שעה</option><option value="open"' + (d.manual_state === "open" ? " selected" : "") + '>פתוח עכשיו</option><option value="locked"' + (d.manual_state === "locked" ? " selected" : "") + '>נעול</option></select></div>' +
+        '<div><label>נפתח אוטומטית (שעון ישראל)</label><input type="datetime-local" data-df="open_at" data-n="' + d.n + '" value="' + toLocalInput(d.open_at) + '"></div></div>' +
+        '<label>כותרת</label><input data-df="title" data-n="' + d.n + '" value="' + esc(d.title) + '">' +
+        '<label>שיעור</label><textarea data-df="lesson" data-n="' + d.n + '">' + esc(d.lesson) + "</textarea>" +
+        '<label>משימה משפחתית</label><textarea data-df="task" data-n="' + d.n + '">' + esc(d.task) + "</textarea>" +
+        '<label>בונוס</label><textarea data-df="bonus" data-n="' + d.n + '">' + esc(d.bonus) + "</textarea>" +
+        '<button class="small" data-dsave="' + d.n + '">שמירת יום ' + d.n + "</button></div>";
+    }).join("");
+  }
+  function israelToIso(v) {
+    // v = "YYYY-MM-DDTHH:MM" in Israel time; find the matching UTC instant
+    var guess = new Date(v + ":00Z");
+    for (var k = 0; k < 2; k++) { var shown = toLocalInput(guess.toISOString()); var diff = (new Date(v + ":00Z") - new Date(shown + ":00Z")); guess = new Date(guess.getTime() + diff); }
+    return guess.toISOString();
+  }
+  $("daysList").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-dsave]"); if (!b) return;
+    var n = b.dataset.dsave, body = { updated_at: new Date().toISOString() };
+    document.querySelectorAll('[data-df][data-n="' + n + '"]').forEach(function (el) { body[el.dataset.df] = el.dataset.df === "open_at" ? israelToIso(el.value) : el.value; });
+    try { await api("days?n=eq." + n, { method: "PATCH", body: body }); msg("יום " + n + " נשמר.", "ok"); await loadAll(); } catch (err) { msg(errHe(err)); }
+  });
+
+  function renderQuestions() {
+    var sel = $("qDay"), cur = sel.value || "1";
+    sel.innerHTML = data.days.map(function (d) { return '<option value="' + d.n + '">יום ' + d.n + ": " + esc(d.title) + "</option>"; }).join("");
+    sel.value = cur;
+    var qs = data.questions.filter(function (q) { return String(q.day_n) === sel.value; });
+    $("qList").innerHTML = qs.map(function (q, i) {
+      var opts = q.options.map(function (o, k) { return '<div class="row" style="align-items:center"><input data-opt="' + k + '" data-q="' + esc(q.id) + '" value="' + esc(o) + '">' + (q.type === "order" ? "" : '<label style="flex:0 0 auto;margin:0"><input type="radio" style="width:auto" name="ans-' + esc(q.id) + '" value="' + k + '"' + (q.answer === k ? " checked" : "") + "> נכונה</label>") + "</div>"; }).join("");
+      return '<div class="q"><p class="muted">שאלה ' + (i + 1) + " · " + ({ mcq: "בחירה", tf: "נכון/לא נכון", order: "סידור" })[q.type] + " · " + esc(q.id) + '</p><label>השאלה</label><textarea data-qf="prompt" data-q="' + esc(q.id) + '">' + esc(q.prompt) + "</textarea><label>תשובות" + (q.type === "order" ? " (כתבו אותן כאן בסדר הנכון)" : "") + "</label>" + opts +
+        '<label>הסבר</label><textarea data-qf="explanation" data-q="' + esc(q.id) + '">' + esc(q.explanation) + '</textarea><label>מקור</label><input data-qf="source" data-q="' + esc(q.id) + '" value="' + esc(q.source) + '"><label class="muted"><input type="checkbox" style="width:auto" data-qf="active" data-q="' + esc(q.id) + '"' + (q.active ? " checked" : "") + '> פעילה</label><button class="small" data-qsave="' + esc(q.id) + '">שמירת שאלה</button></div>';
+    }).join("") || '<p class="muted">אין שאלות ליום הזה.</p>';
+  }
+  $("qDay").addEventListener("change", renderQuestions);
+  $("qList").addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-qsave]"); if (!b) return;
+    var id = b.dataset.qsave, q = data.questions.find(function (x) { return x.id === id; });
+    var sel = function (s) { return document.querySelectorAll(s + '[data-q="' + CSS.escape(id) + '"]'); };
+    var body = { updated_at: new Date().toISOString() };
+    sel("[data-qf]").forEach(function (el) { body[el.dataset.qf] = el.type === "checkbox" ? el.checked : el.value; });
+    var opts = []; sel("[data-opt]").forEach(function (el) { opts.push(el.value.trim()); });
+    if (opts.some(function (o) { return !o; })) return msg("אי אפשר להשאיר תשובה ריקה.");
+    body.options = opts;
+    if (q.type === "order") body.answer = opts.map(function (_, k) { return k; });
+    else { var r = document.querySelector('input[name="ans-' + CSS.escape(id) + '"]:checked'); body.answer = r ? Number(r.value) : 0; }
+    try { await api("questions?id=eq." + encodeURIComponent(id), { method: "PATCH", body: body }); msg("השאלה נשמרה.", "ok"); await loadAll(); } catch (err) { msg(errHe(err)); }
+  });
+  $("btnAddQ").addEventListener("click", async function () {
+    var n = Number($("qDay").value), qs = data.questions.filter(function (q) { return q.day_n === n; });
+    var id = "d" + n + "x" + Date.now().toString(36);
+    try {
+      await api("questions", { method: "POST", body: { id: id, day_n: n, position: qs.length + 1, type: "mcq", prompt: "שאלה חדשה", options: ["תשובה נכונה", "תשובה 2", "תשובה 3", "תשובה 4"], answer: 0, explanation: "", source: "", active: false } });
+      msg("נוספה שאלה חדשה (לא פעילה). ערכו אותה, סמנו 'פעילה' ושמרו.", "ok"); await loadAll();
+    } catch (err) { msg(errHe(err)); }
+  });
+
+  // ---------- CSV ----------
+  function csv(name, header, rows) {
+    var q = function (v) { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var text = "﻿" + [header].concat(rows).map(function (r) { return r.map(q).join(","); }).join("\r\n");
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+    a.download = name + "-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+  }
+  document.addEventListener("click", async function (e) {
+    var b = e.target.closest("[data-csv]"); if (!b) return;
+    var k = b.dataset.csv;
+    try {
+      if (k === "participants") csv("participants", ["כינוי", "קבוצת גיל", "קוד", "נרשם", "כניסה אחרונה", "כניסות", "נרות", "ימי נרות", "שאלות שנפתרו", "נכונות", "שערים", "ציון", "מתוך", "אחוז", "משימות", "זכאי להגרלה", "פרסים", "חסום"],
+        data.participants.map(function (p) { return [p.nickname, p.age_group, p.login_code, fmt(p.registered_at), fmt(p.last_seen_at), p.visits, p.candles, p.candle_days, p.questions_answered, p.correct, p.gates, p.score, p.total, p.score_pct, p.tasks, p.eligible ? "כן" : "לא", p.prizes, p.blocked ? "כן" : "לא"]; }));
+      if (k === "winners") csv("winners", ["זוכה", "קבוצת גיל", "קוד", "פרס", "הוגרל", "על ידי", "נמסר", "מתי נמסר", "הערה"],
+        data.winners.map(function (w) { return [w.nickname, w.age_group, w.login_code, w.prize, fmt(w.drawn_at), w.drawn_by, w.delivered ? "כן" : "לא", fmt(w.delivered_at), w.note]; }));
+      if (k === "daily") csv("daily", ["תאריך", "נרשמו", "כניסות", "מבקרים שונים", "נרות", "תשובות", "שערים", "משימות"],
+        data.daily.map(function (d) { return [d.day, d.registrations, d.visits, d.unique_visitors, d.candles, d.answers, d.gates, d.tasks]; }));
+      if (k === "visits") { var v = await rpc("admin_visits"); csv("visits", ["כינוי", "תחילת כניסה", "פעילות אחרונה"], v.map(function (x) { return [x.nickname, fmt(x.started_at), fmt(x.last_seen_at)]; })); }
+    } catch (err) { msg(errHe(err)); }
+  });
+
+  // ---------- Screens ----------
+  function screen(name) { ["login", "recovery", "app"].forEach(function (s) { $(s).classList.toggle("hidden", s !== name); }); }
+  async function enterApp() {
+    try {
+      var ok = await rpc("is_admin");
+      if (!ok) { saveSession(null); screen("login"); return msg("החשבון הזה לא מורשה לניהול."); }
+      $("who").textContent = "מחובר/ת: " + (session.email || "");
+      screen("app");
+      var t = "overview"; try { t = sessionStorage.getItem("nm.admin.tab") || t; } catch (_) {}
+      showTab(t);
+      await loadAll();
+    } catch (err) { saveSession(null); screen("login"); msg(errHe(err)); }
+  }
+  $("btnLogin").addEventListener("click", async function () {
+    msg(""); this.disabled = true;
+    try { saveSession(await authCall("token?grant_type=password", { email: $("em").value.trim().toLowerCase(), password: $("pw").value })); $("pw").value = ""; await enterApp(); } catch (err) { msg(errHe(err)); }
+    this.disabled = false;
+  });
+  $("btnFirst").addEventListener("click", async function () {
+    msg("");
+    var email = $("em").value.trim().toLowerCase(), pw = $("pw").value;
+    if (!email || pw.length < 8) return msg("כתבו אימייל וסיסמה של לפחות 8 תווים.");
+    this.disabled = true;
+    try {
+      var r = await authCall("signup", { email: email, password: pw });
+      if (r && r.access_token) { saveSession(r); $("pw").value = ""; await enterApp(); }
+      else msg("החשבון נוצר. אם נשלח אליכם מייל אישור, אשרו אותו ואז היכנסו.", "ok");
+    } catch (err) { msg(errHe(err)); }
+    this.disabled = false;
+  });
+  $("btnForgot").addEventListener("click", async function () {
+    var email = $("em").value.trim().toLowerCase(); if (!email) return msg("כתבו קודם את האימייל.");
+    try { await authCall("recover", { email: email }); msg("אם האימייל מורשה, נשלח אליו קישור לבחירת סיסמה חדשה.", "ok"); } catch (err) { msg(errHe(err)); }
+  });
+  $("btnSetPw").addEventListener("click", async function () {
+    var pw = $("npw").value; if (pw.length < 8) return msg("לפחות 8 תווים.");
+    try { await authCall("user", { password: pw }, await token()); history.replaceState(null, "", location.pathname); msg("הסיסמה עודכנה.", "ok"); await enterApp(); } catch (err) { msg(errHe(err)); }
+  });
+  $("btnLogout").addEventListener("click", async function () {
+    try { await authCall("logout", {}, session && session.access_token); } catch (_) {}
+    saveSession(null); screen("login");
+  });
+  $("btnRefresh").addEventListener("click", function () { loadAll().catch(function (e) { msg(errHe(e)); }); });
+
+  // ---------- Boot ----------
+  var hash = new URLSearchParams(location.hash.slice(1));
+  if (hash.get("access_token")) {
+    saveSession({ access_token: hash.get("access_token"), refresh_token: hash.get("refresh_token"), expires_in: Number(hash.get("expires_in")) || 3600 });
+    if (hash.get("type") === "recovery" || hash.get("type") === "invite") { screen("recovery"); }
+    else { history.replaceState(null, "", location.pathname); enterApp(); }
+  } else {
+    try { session = JSON.parse(localStorage.getItem(SKEY) || "null"); } catch (_) { session = null; }
+    if (session) enterApp(); else screen("login");
+  }
+  setInterval(function () { if (session && !$("app").classList.contains("hidden")) loadAll().catch(function () {}); }, 120000);
+})();
+</script>
+</body>
+</html>
