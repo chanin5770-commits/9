@@ -4,6 +4,7 @@
 Usage:
   python3 tools/render.py                 # full video -> dist/yehoshua-lifnei-shechotmim.mp4
   python3 tools/render.py --stills 3,20   # single frames to dist/stills for checking
+  python3 tools/render.py --audio       # soundtrack + SRT only
 
 Everything (text, layout, music) is drawn here, so the Hebrew stays sharp and the
 phone number is exact. Edit SCENES below to change wording or timing.
@@ -33,38 +34,101 @@ def F(size, w=700):
         _fonts[k] = ImageFont.truetype(A('fonts', f'Heebo-{w}.ttf'), size)
     return _fonts[k]
 
-# ---------------------------------------------------------------- scenes
-# kind: story | question | message | end
-SCENES = [
-    dict(p=1, d=6.0, kind='story', top='רוכשים דירה?',
-         say='נראה לי שמצאנו את הדירה שלנו!', who=None),
-    dict(p=3, d=6.0, kind='story', top='לפני שחותמים על העסקה…',
-         say='רגע… כמה אנחנו באמת יכולים לקחת על עצמנו?', who=None),
-    dict(p=4, d=5.5, kind='question', n=1, q='כמה הון עצמי באמת נדרש?'),
-    dict(p=5, d=6.0, kind='story', top=None,
-         say='בואו נתחיל ממה שיש לכם ומעלות העסקה כולה.', who='יהושע'),
-    dict(p=6, d=5.5, kind='question', n=2, q='מה ההחזר החודשי שמתאים למשפחה?'),
-    dict(p=7, d=6.0, kind='story', top='מתכננים לפי החיים שלכם',
-         say='נבדוק מה יהיה לכם נוח לשלם גם אחרי שנכנסים לבית.', who='יהושע'),
-    dict(p=8, d=5.5, kind='story', top=None,
-         say='וחוץ ממחיר הדירה… מה עוד צריך לחשב?', who=None),
-    dict(p=9, d=5.5, kind='question', n=3, q='אילו הוצאות נוספות צריך להביא בחשבון?'),
-    dict(p=10, d=6.5, kind='story', chips=['הון עצמי', 'החזר חודשי', 'הוצאות נוספות'],
-         say='כשבודקים את הכול מראש, אפשר לקבל החלטות מתוך הבנה וביטחון.', who='יהושע'),
-    dict(p=2, d=4.5, kind='story', top='המפתח לבית מתחיל בתכנון', say=None),
-    dict(p=11, d=5.0, kind='story', top='המפתח לבית מתחיל בתכנון',
-         say='הדרך לבית מתחילה בתכנון נכון.', who=None),
-    dict(p=12, d=5.0, kind='message',
-         lines=['מתכננים לקנות דירה?', 'בואו נעשה סדר יחד,', 'עוד לפני שמתחייבים.']),
-    dict(p=None, d=7.5, kind='end'),
+# ---------------------------------------------------------------- narration timeline
+# The narration (assets/narration.wav) is cut into its six spoken blocks; the long
+# silences between them are tightened to GAP seconds. Everything below is written in
+# the recording's own seconds (see assets/narration-transcript.json) and mapped with T().
+BLOCKS = [(0.0, 13.4), (15.9, 28.8), (33.0, 52.7), (62.5, 77.8), (82.3, 93.5), (98.2, 108.7)]
+GAP = 1.3
+_tgt, _t = [], 0.0
+for i, (a, b) in enumerate(BLOCKS):
+    if i: _t += GAP
+    _tgt.append(_t); _t += b - a
+
+def T(src_t):
+    """recording time -> video time"""
+    k = max(i for i, (a, b) in enumerate(BLOCKS) if a <= src_t or i == 0)
+    return src_t - BLOCKS[k][0] + _tgt[k]
+
+LEAD = 0.9  # a new block's picture arrives this long before the voice
+
+# subtitles: (recording time, text). The question lines are not subtitled because the
+# question bar already shows them, nor the end lines that the end card spells out.
+SUBS_SRC = [
+    (1.52, 'לפני שחותמים, רוכשים דירה?'),
+    (3.98, 'זה הרגע שחיכיתם לו.'),
+    (5.74, 'אבל לפני שחותמים על העסקה,'),
+    (7.54, 'כדאי לעצור לרגע ולעשות סדר,'),
+    (9.60, 'כי יש שלוש שאלות שכל משפחה צריכה לשאול את עצמה.'),
+    (19.18, 'זו נקודת הפתיחה לכל תכנון,'),
+    (21.24, 'ואיתה מתחילים לראות מה באמת אפשרי עבורכם,'),
+    (24.08, 'בלי הפתעות בהמשך הדרך.'),
+    (25.66, 'בואו נבדוק את זה ביחד, בצורה פשוטה וברורה.'),
+    (36.44, 'לא רק מה אפשר לקחת,'),
+    (38.00, 'אלא מה יהיה לכם נוח לשלם,'),
+    (39.78, 'גם אחרי שנכנסים לבית.'),
+    (41.44, 'כל משפחה שונה, עם הכנסות,'),
+    (43.56, 'הוצאות ותוכניות משלה,'),
+    (45.10, 'ולכן אין תשובה אחת שמתאימה לכולם.'),
+    (49.78, 'ובודקים את התמונה כולה,'),
+    (51.32, 'לא רק את רגע החתימה.'),
+    (65.96, 'כי מחיר הדירה הוא רק חלק מהתמונה.'),
+    (71.58, 'כשבודקים את הכול מראש,'),
+    (72.96, 'אפשר לקבל החלטות מתוך הבנה וביטחון,'),
+    (75.60, 'ולהמשיך לשלב הבא רגועים יותר.'),
+    (85.28, 'כשיודעים מה לבדוק ובאיזה סדר,'),
+    (87.46, 'כל צעד נעשה פשוט וברור יותר.'),
+    (90.00, 'וכשיש תמונה מסודרת,'),
+    (91.46, 'אפשר ללכת לחתום בראש שקט.'),
 ]
-t = 0.0
+# when each subtitle's phrase ends in the recording (from the transcript)
+SUB_END_SRC = {1.52: 3.80, 3.98: 5.54, 5.74: 7.44, 7.54: 9.56, 9.60: 13.20, 19.18: 21.08,
+               21.24: 24.00, 24.08: 25.38, 25.66: 28.60, 36.44: 37.90, 38.00: 39.78,
+               39.78: 41.20, 41.44: 43.46, 43.56: 44.94, 45.10: 47.40, 49.78: 51.18,
+               51.32: 52.50, 65.96: 68.06, 71.58: 72.94, 72.96: 75.50, 75.60: 77.56,
+               85.28: 87.34, 87.46: 89.68, 90.00: 91.44, 91.46: 93.32}
+SUBS = []
+for i, (s0, txt) in enumerate(SUBS_SRC):
+    a = T(s0) - 0.08
+    b = T(SUB_END_SRC[s0]) + 0.45
+    if i + 1 < len(SUBS_SRC):
+        b = min(b, T(SUBS_SRC[i + 1][0]) - 0.1)
+    SUBS.append((a, b, txt))
+
+# kind: story | overview | question | statement | message | end
+SCENES = [
+    dict(p=1, kind='story', top='רוכשים דירה?'),
+    dict(p=3, kind='story', top='לפני שחותמים על העסקה…', at=5.62),
+    dict(p=None, kind='overview', at=9.50),
+    dict(p=4, kind='question', n=1, q='כמה הון עצמי באמת נדרש?', at=T(16.06) - LEAD, abs=True),
+    dict(p=5, kind='story', at=21.15),
+    dict(p=6, kind='question', n=2, q='מה ההחזר החודשי שמתאים למשפחה?', at=T(33.20) - LEAD, abs=True),
+    dict(p=7, kind='story', at=36.35),
+    dict(p=7, kind='story', at=41.35, zoom=1.45, focus=0.78),
+    dict(p=7, kind='statement', title='מתכננים לפי החיים שלכם', at=47.70),
+    dict(p=9, kind='question', n=3, q='אילו הוצאות נוספות צריך להביא בחשבון?', at=T(62.70) - LEAD, abs=True),
+    dict(p=8, kind='story', at=65.88),
+    dict(p=10, kind='story', chips=['הון עצמי', 'החזר חודשי', 'הוצאות נוספות'],
+         chip_at=[68.38, 69.34, 70.28], at=68.25),
+    dict(p=2, kind='story', top='המפתח לבית מתחיל בתכנון נכון', at=T(82.50) - LEAD, abs=True),
+    dict(p=11, kind='story', top='המפתח לבית מתחיל בתכנון נכון', at=87.40),
+    dict(p=12, kind='message', lines=['מתכננים לקנות דירה?', 'בואו נעשה סדר יחד,', 'עוד לפני שמתחייבים.'],
+         line_at=[98.40, 99.84, 101.48], at=T(98.40) - LEAD, abs=True),
+    dict(p=None, kind='end', at=102.85,
+         cue=dict(logo=103.00, name=104.36, title=105.98, cta=107.08)),
+]
+XF = 0.5  # crossfade seconds
+TOTAL = T(108.5) + 4.5
 for s in SCENES:
-    s['t0'] = t
-    t += s['d'] - XF
-SCENES[-1]['t1'] = TOTAL = SCENES[-1]['t0'] + SCENES[-1]['d']
+    at = s.get('at', 0.0)
+    s['cut'] = at if s.get('abs') or s is SCENES[0] else T(at)
+    if 'chip_at' in s: s['chip_at'] = [T(x) for x in s['chip_at']]
+    if 'line_at' in s: s['line_at'] = [T(x) for x in s['line_at']]
+    if 'cue' in s: s['cue'] = {k: T(v) for k, v in s['cue'].items()}
 for i, s in enumerate(SCENES):
-    s['t1'] = s['t0'] + s['d']
+    s['t0'] = max(0.0, s['cut'] - XF / 2)
+    s['t1'] = SCENES[i + 1]['cut'] + XF / 2 if i + 1 < len(SCENES) else TOTAL
+    s['d'] = s['t1'] - s['t0']
 
 # ---------------------------------------------------------------- helpers
 def ease(x):
@@ -161,12 +225,13 @@ LOGO_SMALL = LOGO.resize((int(LOGO.width * 0.95), int(LOGO.height * 0.95)), Imag
 LOGO_SMALL.putalpha(mask_round(LOGO_SMALL.size, 14))
 
 # ---------------------------------------------------------------- layers
-def draw_card(frame, panel, lt, dur, y=CARD_Y, w=CARD_W, zoom_dir=1):
+def draw_card(frame, panel, lt, dur, y=CARD_Y, w=CARD_W, zoom=1.0, focus=0.5):
     h = int(w * panel.height / panel.width)
-    # slow Ken Burns zoom
-    z = 1.0 + 0.07 * (lt / dur if zoom_dir > 0 else 1 - lt / dur)
+    z = zoom * (1.0 + 0.07 * lt / dur)  # slow Ken Burns push-in
     cw, ch = panel.width / z, panel.height / z
-    cx = panel.width / 2 + (panel.width - cw) * 0.15 * math.sin(lt / dur * math.pi / 2)
+    cx = cw / 2 + (panel.width - cw) * focus
+    cx += (panel.width - cw) * 0.12 * (lt / dur - 0.5) * (1 if focus <= 0.5 else -1)
+    cx = min(max(cx, cw / 2), panel.width - cw / 2)
     cy = panel.height / 2
     crop = panel.crop((int(cx - cw / 2), int(cy - ch / 2), int(cx + cw / 2), int(cy + ch / 2)))
     crop = crop.resize((w, h), Image.BILINEAR)
@@ -174,33 +239,32 @@ def draw_card(frame, panel, lt, dur, y=CARD_Y, w=CARD_W, zoom_dir=1):
     x = (W - w) // 2
     frame.alpha_composite(sh, (x - pad, y - pad))
     frame.paste(crop, (x, y), mask_round((w, h), CARD_R))
-    # green accent bar under the card (from the poster)
     ImageDraw.Draw(frame).rounded_rectangle((x + 60, y + h + 14, x + w - 60, y + h + 22), 4, fill=GREEN)
     return y + h
 
 def text_layer(frame, build, a, dy):
-    """build(draw) draws onto a transparent layer; fade+rise it in."""
+    """build(draw, layer) draws onto a transparent layer; fade+rise it in."""
     if a <= 0: return
     lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     build(ImageDraw.Draw(lay), lay)
     lay = with_alpha(lay, a)
     frame.alpha_composite(lay, (0, int(dy)))
 
-def caption_box(d, lay, txt, who, y):
-    f = F(50, 700)
+def caption_box(d, lay, txt, y):
+    f = F(52, 700)
     lines = wrap(txt, f, 860)
-    lh = 68
-    bh = len(lines) * lh + 56
-    box = rounded((960, bh), 30, (255, 255, 255, 240))
-    lay.alpha_composite(box, (60, y))
-    if who:
-        tag_f = F(34, 800)
-        tw = int(text_w(who, tag_f)) + 48
-        tag = rounded((tw, 54), 27, GREEN + (255,))
-        lay.alpha_composite(tag, (W - 60 - 30 - tw, y - 30))
-        rtl(d, (W - 60 - 30 - tw / 2, y - 3), who, tag_f, INK, anchor='mm')
+    lh = 70
+    bh = len(lines) * lh + 52
+    lay.alpha_composite(rounded((960, bh), 30, (255, 255, 255, 240)), (60, y))
     for i, ln in enumerate(lines):
-        rtl(d, (W // 2, y + 30 + i * lh), ln, f, INK)
+        rtl(d, (W // 2, y + 28 + i * lh), ln, f, INK)
+
+def subtitle(fr, t, y):
+    for a, b, txt in SUBS:
+        if a <= t < b:
+            al = min(ease((t - a) / 0.18), ease((b - t) / 0.18))
+            text_layer(fr, lambda d, l: caption_box(d, l, txt, y), al, (1 - ease((t - a) / 0.18)) * 18)
+            return
 
 def top_title(d, txt, y=275):
     f = F(84, 900) if text_w(txt, F(84, 900)) < 960 else F(66, 900)
@@ -211,52 +275,73 @@ def question_bar(d, lay, n, q, y):
     lines = wrap(q, f, 700)
     bh = max(150, len(lines) * 70 + 60)
     lay.alpha_composite(rounded((960, bh), 32, (248, 250, 252, 255)), (60, y))
-    nb = rounded((150, bh), 32, GREEN + (255,))
-    lay.alpha_composite(nb, (W - 60 - 150, y))
+    lay.alpha_composite(rounded((150, bh), 32, GREEN + (255,)), (W - 60 - 150, y))
     ImageDraw.Draw(lay).rectangle((W - 60 - 150, y, W - 60 - 120, y + bh), fill=GREEN)
     rtl(d, (W - 60 - 75, y + bh / 2), str(n), F(96, 900), WHITE, anchor='mm')
     for i, ln in enumerate(lines):
         rtl(d, (W - 60 - 150 - 36, y + bh / 2 + (i - (len(lines) - 1) / 2) * 70), ln, f, INK, anchor='rm')
+    return y + bh
 
 def progress(d, n, y=360):
     for i in range(3):
         x = W // 2 + (1 - i) * 56
-        on = (i + 1) <= n
-        d.rounded_rectangle((x - 22, y - 7, x + 22, y + 7), 7, fill=GREEN if on else (255, 255, 255, 90))
+        d.rounded_rectangle((x - 22, y - 7, x + 22, y + 7), 7, fill=GREEN if i + 1 <= n else (255, 255, 255, 90))
 
 # ---------------------------------------------------------------- scene renderers
 def render_scene(s, lt):
+    t = s['t0'] + lt
     fr = BGS[id(s)].copy()
     kind = s['kind']
-    if kind in ('story', 'question'):
+    a1, a2 = ease((lt - 0.25) / 0.6), ease((lt - 0.6) / 0.6)
+    if kind == 'story':
         fr.alpha_composite(LOGO_SMALL, (W - LOGO_SMALL.width - 60, 70))
-        bottom = draw_card(fr, PANELS[s['p']], lt, s['d'], y=CARD_Y if kind == 'story' else 420,
-                           w=CARD_W if kind == 'story' else 820)
-        a1, a2 = ease((lt - 0.25) / 0.6), ease((lt - 0.7) / 0.6)
-        if kind == 'story':
-            if s.get('top'):
-                text_layer(fr, lambda d, l: top_title(d, s['top']), a1, (1 - a1) * 30)
-            if s.get('chips'):
-                def chips(d, l):
-                    f = F(44, 800)
-                    ws = [int(text_w(c, f)) + 56 for c in s['chips']]
-                    gap = 22
-                    x = W // 2 + (sum(ws) + gap * 2) // 2
-                    for i, (c, w_) in enumerate(zip(s['chips'], ws)):
-                        ai = ease((lt - 0.25 - i * 0.35) / 0.4)
-                        if ai <= 0: continue
-                        l.alpha_composite(rounded((w_, 84), 42, GREEN + (int(255 * ai),)), (x - w_, 233))
-                        rtl(d, (x - w_ / 2, 275), c, f, INK + (int(255 * ai),), anchor='mm')
-                        x -= w_ + gap
-                text_layer(fr, chips, 1, 0)
-            if s.get('say'):
-                text_layer(fr, lambda d, l: caption_box(d, l, s['say'], s.get('who'), bottom + 60), a2, (1 - a2) * 40)
-        else:
-            text_layer(fr, lambda d, l: (rtl(d, (W // 2, 285), '3 שאלות שחייבים לבדוק', F(58, 800), GREEN, anchor='mm'),
-                                         progress(d, s['n'])), a1, 0)
-            text_layer(fr, lambda d, l: question_bar(d, l, s['n'], s['q'], bottom + 60), a2, (1 - a2) * 40)
+        bottom = draw_card(fr, PANELS[s['p']], lt, s['d'], zoom=s.get('zoom', 1.0), focus=s.get('focus', 0.5))
+        if s.get('top'):
+            text_layer(fr, lambda d, l: top_title(d, s['top']), a1, (1 - a1) * 30)
+        if s.get('chips'):
+            def chips(d, l):
+                f = F(44, 800)
+                ws = [int(text_w(c, f)) + 56 for c in s['chips']]
+                gap = 22
+                x = W // 2 + (sum(ws) + gap * 2) // 2
+                for c, w_, ca in zip(s['chips'], ws, s['chip_at']):
+                    ai = ease((t - ca + 0.1) / 0.3)
+                    if ai > 0:
+                        dy = int((1 - ai) * 24)
+                        l.alpha_composite(rounded((w_, 84), 42, GREEN + (int(255 * ai),)), (x - w_, 233 + dy))
+                        rtl(d, (x - w_ / 2, 275 + dy), c, f, INK + (int(255 * ai),), anchor='mm')
+                    x -= w_ + gap
+            text_layer(fr, chips, 1, 0)
+        subtitle(fr, t, bottom + 60)
+    elif kind == 'question':
+        fr.alpha_composite(LOGO_SMALL, (W - LOGO_SMALL.width - 60, 70))
+        bottom = draw_card(fr, PANELS[s['p']], lt, s['d'], y=420, w=700)
+        text_layer(fr, lambda d, l: (rtl(d, (W // 2, 285), '3 שאלות שחייבים לבדוק', F(58, 800), GREEN, anchor='mm'),
+                                     progress(d, s['n'])), a1, 0)
+        text_layer(fr, lambda d, l: question_bar(d, l, s['n'], s['q'], bottom + 60), a2, (1 - a2) * 40)
+        subtitle(fr, t, bottom + 60 + 150 + 40)
+    elif kind == 'overview':
+        fr.alpha_composite(LOGO_SMALL, (W - LOGO_SMALL.width - 60, 70))
+        text_layer(fr, lambda d, l: (rtl(d, (W // 2, 520), '3 שאלות', F(150, 900), GREEN, anchor='mm'),
+                                     rtl(d, (W // 2, 660), 'שכל משפחה צריכה לשאול', F(70, 800), WHITE, anchor='mm'),
+                                     rtl(d, (W // 2, 750), 'לפני המשכנתא', F(70, 800), WHITE, anchor='mm')), a1, (1 - a1) * 30)
+        for i in range(3):
+            ai = ease((lt - 0.9 - i * 0.45) / 0.4)
+            def num(d, l, i=i, ai=ai):
+                x = W // 2 + (1 - i) * 240
+                r = int(88 * (0.6 + 0.4 * ai))
+                d.ellipse((x - r, 1010 - r, x + r, 1010 + r), fill=GREEN)
+                rtl(d, (x, 1010), str(i + 1), F(110, 900), WHITE, anchor='mm')
+            text_layer(fr, num, ai, 0)
+        subtitle(fr, t, 1240)
+    elif kind == 'statement':
+        fr.alpha_composite(LOGO_SMALL, (W - LOGO_SMALL.width - 60, 70))
+        bottom = draw_card(fr, PANELS[s['p']], lt, s['d'], y=560, w=760, zoom=1.15, focus=0.3)
+        text_layer(fr, lambda d, l: (rtl(d, (W // 2, 330), 'מתכננים לפי', F(100, 900), WHITE, anchor='mm'),
+                                     rtl(d, (W // 2, 450), 'החיים שלכם', F(100, 900), GREEN, anchor='mm')),
+                   ease((lt - 0.15) / 0.5), (1 - ease((lt - 0.15) / 0.5)) * 30)
+        subtitle(fr, t, bottom + 60)
     elif kind == 'message':
-        # brand panel (house mark) as a big soft card, the line arrives word by word
         p = PANELS[s['p']]
         p = p.crop((0, int(p.height * 0.02), p.width, int(p.height * 0.50)))  # just the house mark
         z = 1 + 0.06 * lt / s['d']
@@ -264,27 +349,24 @@ def render_scene(s, lt):
         hm = p.resize((side, int(side * p.height / p.width)), Image.LANCZOS).convert('RGBA')
         yy = np.minimum(np.arange(hm.height), hm.height - 1 - np.arange(hm.height)) / (hm.height * 0.22)
         xx = np.minimum(np.arange(hm.width), hm.width - 1 - np.arange(hm.width)) / (hm.width * 0.18)
-        fade = Image.fromarray((255 * np.clip(np.minimum(yy[:, None], xx[None, :]), 0, 1)).astype(np.uint8), 'L')
-        hm.putalpha(fade)
+        hm.putalpha(Image.fromarray((255 * np.clip(np.minimum(yy[:, None], xx[None, :]), 0, 1)).astype(np.uint8), 'L'))
         hm = with_alpha(hm, ease(lt / 0.8))
         fr.alpha_composite(hm, ((W - side) // 2, 420 - int(hm.height * (z - 1) / 2)))
-        for i, ln in enumerate(s['lines']):
-            ai = ease((lt - 0.4 - i * 0.7) / 0.6)
+        for i, (ln, la) in enumerate(zip(s['lines'], s['line_at'])):
+            ai = ease((t - la + 0.15) / 0.5)
             f = F(84, 900) if i == 0 else F(70, 700)
             col = GREEN if i == 0 else WHITE
             text_layer(fr, lambda d, l, ln=ln, f=f, col=col, i=i: rtl(d, (W // 2, 1300 + i * 105), ln, f, col, anchor='mm'),
                        ai, (1 - ai) * 30)
     elif kind == 'end':
-        render_end(fr, lt)
+        render_end(fr, t, s['cue'])
     return fr
 
-def render_end(fr, lt):
-    a = lambda d0: ease((lt - d0) / 0.6)
-    # logo
+def render_end(fr, t, cue):
+    a = lambda c: ease((t - c + 0.15) / 0.55)
     lg = LOGO.resize((LOGO.width * 2, LOGO.height * 2), Image.LANCZOS).convert('RGBA')
     lg.putalpha(mask_round(lg.size, 24))
-    text_layer(fr, lambda d, l: l.alpha_composite(lg, ((W - lg.width) // 2, 150)), a(0.1), (1 - a(0.1)) * 20)
-    # photo in a rounded card with green accent
+    text_layer(fr, lambda d, l: l.alpha_composite(lg, ((W - lg.width) // 2, 150)), a(cue['logo']), (1 - a(cue['logo'])) * 20)
     ph = PHOTO.resize((int(PHOTO.width * 1.45), int(PHOTO.height * 1.45)), Image.LANCZOS).convert('RGBA')
     ph.putalpha(mask_round(ph.size, 34))
     def photo(d, l):
@@ -293,11 +375,12 @@ def render_end(fr, lt):
         l.alpha_composite(sh, (x - pad, y - pad))
         l.alpha_composite(ph, (x, y))
         d.rounded_rectangle((x + 40, y + ph.height + 12, x + ph.width - 40, y + ph.height + 20), 4, fill=GREEN)
-    text_layer(fr, photo, a(0.35), (1 - a(0.35)) * 30)
-    def name(d, l):
-        rtl(d, (W // 2, 1150), 'יהושע דקל פנר', F(78, 900), WHITE, anchor='mm')
-        rtl(d, (W // 2, 1235), 'יועץ משכנתאות', F(54, 500), GREEN, anchor='mm')
-    text_layer(fr, name, a(0.7), (1 - a(0.7)) * 25)
+    pa = a(cue['logo'] + 0.5)
+    text_layer(fr, photo, pa, (1 - pa) * 30)
+    text_layer(fr, lambda d, l: rtl(d, (W // 2, 1150), 'יהושע דקל פנר', F(78, 900), WHITE, anchor='mm'),
+               a(cue['name']), (1 - a(cue['name'])) * 25)
+    text_layer(fr, lambda d, l: rtl(d, (W // 2, 1235), 'יועץ משכנתאות', F(54, 500), GREEN, anchor='mm'),
+               a(cue['title']), (1 - a(cue['title'])) * 25)
     def cta(d, l):
         btn = Image.new('RGBA', (960, 300), (0, 0, 0, 0))
         g = gradient(960, 300, (138, 228, 96), GREEN_D).convert('RGBA')
@@ -305,34 +388,26 @@ def render_end(fr, lt):
         l.alpha_composite(btn, (60, 1330))
         rtl(d, (W // 2, 1405), 'לתיאום שיחת היכרות', F(58, 800), WHITE, anchor='mm')
         d.text((W // 2, 1530), PHONE, font=F(120, 900), fill=WHITE, anchor='mm')
-    text_layer(fr, cta, a(1.1), (1 - a(1.1)) * 30)
-    # gentle pulse on the button after it lands
-    if lt > 2.2:
-        pulse = 0.5 + 0.5 * math.sin((lt - 2.2) * 2 * math.pi / 1.6)
-        d = ImageDraw.Draw(fr)
-        d.rounded_rectangle((56 - 6 * pulse, 1326 - 6 * pulse, 1024 + 6 * pulse, 1634 + 6 * pulse), 52,
-                            outline=GREEN + (int(140 * (1 - pulse)),), width=4)
+    text_layer(fr, cta, a(cue['cta']), (1 - a(cue['cta'])) * 30)
+    lt = t - cue['cta'] - 1.0
+    if lt > 0:
+        pulse = 0.5 + 0.5 * math.sin(lt * 2 * math.pi / 1.6)
+        ImageDraw.Draw(fr).rounded_rectangle((56 - 6 * pulse, 1326 - 6 * pulse, 1024 + 6 * pulse, 1634 + 6 * pulse), 52,
+                                             outline=GREEN + (int(140 * (1 - pulse)),), width=4)
 
 def frame_at(t):
-    active = [s for s in SCENES if s['t0'] <= t < s['t1']]
-    if not active:
-        active = [SCENES[-1]]
+    active = [s for s in SCENES if s['t0'] <= t < s['t1']] or [SCENES[-1]]
     out = None
     for s in active:
-        lt = t - s['t0']
-        im = render_scene(s, lt)
-        if out is None:
-            out = im
-        else:
-            out = Image.blend(out, im, ease((t - s['t0']) / XF))
-    # fade from / to black at the very ends
+        im = render_scene(s, t - s['t0'])
+        out = im if out is None else Image.blend(out, im, ease((t - s['t0']) / XF))
     if t < 0.4:
         out = Image.blend(Image.new('RGBA', (W, H), (0, 0, 0, 255)), out, t / 0.4)
     if t > TOTAL - 0.6:
         out = Image.blend(out, Image.new('RGBA', (W, H), (0, 0, 0, 255)), (t - (TOTAL - 0.6)) / 0.6)
     return out.convert('RGB')
 
-# ---------------------------------------------------------------- music
+# ---------------------------------------------------------------- audio
 SR = 44100
 def midi(n): return 440 * 2 ** ((n - 69) / 12)
 
@@ -365,55 +440,99 @@ def add(buf, sig, at, g=1.0):
 def whoosh(dur=1.0, seed=0):
     rng = np.random.default_rng(seed)
     n = int(dur * SR); x = rng.standard_normal(n)
-    # one-pole low-pass with rising cutoff
     y = np.zeros(n); a = np.linspace(0.02, 0.25, n); prev = 0.0
     for i in range(n):
         prev += a[i] * (x[i] - prev); y[i] = prev
-    e = np.sin(np.linspace(0, np.pi, n)) ** 2
-    return y * e
+    return y * np.sin(np.linspace(0, np.pi, n)) ** 2
 
 def music():
-    buf = np.zeros(int((TOTAL + 1) * SR))
-    bpm = 72; beat = 60 / bpm; bar = beat * 4
-    # curiosity (A minor colour) -> planning (F/G) -> confidence (C major)
-    prog = [('Am', [57, 60, 64]), ('F', [53, 57, 60]), ('C', [48, 55, 64]), ('G', [55, 59, 62])] * 2 + \
-           [('F', [53, 57, 60]), ('G', [55, 59, 62]), ('Em', [52, 55, 59]), ('Am', [57, 60, 64])] + \
-           [('F', [53, 57, 60]), ('G', [55, 59, 62]), ('C', [48, 55, 60]), ('C', [48, 52, 55]),
-            ('F', [53, 57, 60]), ('G', [55, 59, 62]), ('C', [48, 52, 55]), ('C', [48, 52, 55]), ('C', [48, 52, 55])]
+    buf = np.zeros(int((TOTAL + 2) * SR))
+    beat = 60 / 72; bar = beat * 4
+    AM, F_, C, G, EM = [57, 60, 64], [53, 57, 60], [48, 55, 64], [55, 59, 62], [52, 55, 59]
+    calm = [F_, G, C, C]
+    prog = [AM, F_, C, G] * 3 + [F_, G, EM, AM] + calm * 6
+    t_q3, t_key = T(62.5), T(82.3)
     t = 0.0; k = 0
     while t < TOTAL:
-        name, ch = prog[k % len(prog)]
+        ch = prog[k % len(prog)]
         add(buf, pad([midi(n) for n in ch] + [midi(ch[0] - 12)], bar + 1.4), t, 0.22)
-        # arpeggio: sparse in the "problem" section, fuller once the plan appears
-        density = 2 if t < 14 else 4 if t < 40 else 8
+        density = 2 if t < T(15.9) else 4 if t < t_key else 8
         step = bar / density
         tones = ch + [ch[1] + 12]
         for i in range(density):
-            add(buf, pluck(midi(tones[i % len(tones)] + 12)), t + i * step, 0.11 if t < 40 else 0.09)
+            add(buf, pluck(midi(tones[i % len(tones)] + 12)), t + i * step, 0.10)
         t += bar; k += 1
-    # transitions
     for i, s in enumerate(SCENES[1:], 1):
-        add(buf, whoosh(0.9, i), s['t0'] - 0.55, 0.05)
-    # end chime when the phone lands
-    t_end = SCENES[-1]['t0'] + 1.1
+        add(buf, whoosh(0.9, i), s['cut'] - 0.6, 0.05)
+    t_end = SCENES[-1]['cue']['cta']
     for j, n in enumerate([72, 76, 79, 84]):
         add(buf, pluck(midi(n), 3.0), t_end + j * 0.09, 0.16)
-    n = len(buf)
-    buf[: int(0.5 * SR)] *= np.linspace(0, 1, int(0.5 * SR))
-    fo = int(2.0 * SR); e = int(TOTAL * SR)
-    buf[e - fo: e] *= np.linspace(1, 0, fo); buf[e:] = 0
-    # simple stereo widening: delayed copy on the right
+    return buf
+
+def narration():
+    """the six spoken blocks of assets/narration.wav, placed on the tightened timeline"""
+    with wave.open(A('narration.wav')) as w:
+        sr, ch = w.getframerate(), w.getnchannels()
+        x = np.frombuffer(w.readframes(w.getnframes()), '<i2').astype(np.float64) / 32768
+    assert sr == SR
+    x = x.reshape(-1, ch)
+    out = np.zeros((int((TOTAL + 2) * SR), 2))
+    for (a, b), t0 in zip(BLOCKS, _tgt):
+        seg = x[int(a * SR): int(b * SR)]
+        if ch == 1: seg = np.repeat(seg, 2, 1)
+        i = int(t0 * SR)
+        out[i: i + len(seg)] += seg[:, :2]
+    return out
+
+def mix():
+    vo = narration()
+    m = music()
+    n = int(TOTAL * SR)
+    vo, m = vo[:n], m[:n]
+    # voice level: speech RMS around -18 dBFS
+    lvl = np.abs(vo).mean(1)
+    speech = lvl > 10 ** (-40 / 20)
+    rms = np.sqrt((vo[speech] ** 2).mean())
+    vo *= 10 ** (-18 / 20) / rms
+    # duck the music under the voice (smoothed envelope, 0.25s)
+    k = int(0.25 * SR)
+    act = np.convolve(speech.astype(float), np.ones(k) / k, 'same')
+    act = np.clip(act * 3, 0, 1)
+    duck = 10 ** ((-14 * act) / 20)
+    m = m * 0.55 * duck
     d = int(0.012 * SR)
-    L, R = buf, np.concatenate([np.zeros(d), buf[:-d]])
-    st = np.stack([L, R], 1)
-    st = np.tanh(st * 1.3) / np.tanh(1.3)
-    st *= 0.8 / max(1e-9, np.abs(st).max())
-    return st[: int(TOTAL * SR)]
+    mst = np.stack([m, np.concatenate([np.zeros(d), m[:-d]])], 1)
+    out = vo + mst
+    out[: int(0.4 * SR)] *= np.linspace(0, 1, int(0.4 * SR))[:, None]
+    fo = int(2.5 * SR)
+    out[-fo:] *= np.linspace(1, 0, fo)[:, None]
+    peak = np.abs(out).max()
+    if peak > 0.95: out *= 0.95 / peak
+    return out
 
 def write_wav(path, st):
     with wave.open(path, 'wb') as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
-        w.writeframes((st * 32767).astype('<i2').tobytes())
+        w.writeframes((np.clip(st, -1, 1) * 32767).astype('<i2').tobytes())
+
+def write_srt(path):
+    def ts(x):
+        ms = int(round(x * 1000)); h, ms = divmod(ms, 3600000); m_, ms = divmod(ms, 60000); s_, ms = divmod(ms, 1000)
+        return f'{h:02d}:{m_:02d}:{s_:02d},{ms:03d}'
+    rows = [(T(16.06), T(19.02), 'הראשונה, כמה הון עצמי באמת נדרש?'),
+            (T(33.20), T(36.28), 'השנייה, מה ההחזר החודשי שמתאים למשפחה?'),
+            (T(47.84), T(49.64), 'מתכננים לפי החיים שלכם,'),
+            (T(62.70), T(65.82), 'והשלישית, אילו הוצאות נוספות צריך להביא בחשבון,'),
+            (T(68.38), T(71.40), 'הון עצמי, החזר חודשי והוצאות נוספות.'),
+            (T(82.50), T(85.12), 'המפתח לבית מתחיל בתכנון נכון.'),
+            (T(98.40), T(99.74), 'מתכננים לקנות דירה?'),
+            (T(99.84), T(102.76), 'בואו נעשה סדר יחד עוד לפני שמתחייבים.'),
+            (T(103.00), T(105.82), 'יהושע משכנתאות. יהושע דקל פנר,'),
+            (T(105.98), T(108.50), 'יועץ משכנתאות. לתיאום שיחת היכרות.')]
+    rows = sorted([(a, b, txt) for a, b, txt in SUBS] + rows)
+    with open(path, 'w', encoding='utf-8') as f:
+        for i, (a, b, txt) in enumerate(rows, 1):
+            f.write(f'{i}\n{ts(a)} --> {ts(b)}\n{txt}\n\n')
 
 # ---------------------------------------------------------------- main
 def main():
@@ -424,8 +543,10 @@ def main():
         for t in ts:
             frame_at(t).save(os.path.join(DIST, 'stills', f'still-{t:05.1f}.png'))
         return
-    wav = os.path.join(DIST, 'yehoshua-music.wav')
-    write_wav(wav, music())
+    wav = os.path.join(DIST, 'yehoshua-soundtrack.wav')
+    write_wav(wav, mix())
+    write_srt(os.path.join(DIST, 'yehoshua-lifnei-shechotmim.srt'))
+    if '--audio' in sys.argv: return
     out = os.path.join(DIST, 'yehoshua-lifnei-shechotmim.mp4')
     n = int(TOTAL * FPS)
     ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24',
@@ -435,7 +556,7 @@ def main():
                           stdin=subprocess.PIPE)
     for i in range(n):
         ff.stdin.write(frame_at(i / FPS).tobytes())
-        if i % 150 == 0: print(f'{i}/{n}', flush=True)
+        if i % 300 == 0: print(f'{i}/{n}', flush=True)
     ff.stdin.close(); ff.wait()
     print('done', out, f'{TOTAL:.1f}s')
 
