@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>סביבון משפחתי</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Suez+One&family=Rubik:wght@400;500;700&display=swap">
+<style>
+/* VOICE occasion: a warm family game night by the window, playful but not loud
+   IDEA a hand-painted wooden dreidel spinning on a dark table, the menorah on the sill counting the nights
+   PICTURE the big dreidel, its front letter changing as it spins, with the pot of gold coins under it
+   COLOUR night indigo ground, candle gold, flame orange; each letter face has its own colour
+   TYPE Suez One display + Rubik text
+   LAYOUT laptop: dreidel stage beside the players; phone: title, menorah, dreidel, spin, players */
+:root{color-scheme:dark;--bg:#0f1638;--bg2:#18214d;--card:#1d2858;--line:#33407a;--ink:#f7f1e3;--mute:#b9bfdc;--gold:#f4b942;--flame:#ff7a2f;--ok:#4fd1a1;--bad:#ff6b6b}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 70% -10%,#2a3577 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.55 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:18px max(4vw,16px) 40px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;justify-content:space-between}
+h1{font:400 clamp(32px,5vw,48px)/1.05 "Suez One",serif;margin:0;letter-spacing:-.01em;color:var(--gold);text-wrap:balance}
+.sub{color:var(--mute);margin:4px 0 0;font-size:15px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg2);font-weight:500}
+.btn:hover{border-color:var(--gold)}
+.menorah{display:block;width:100%;max-width:520px;height:auto;margin:14px auto 4px}
+.night{text-align:center;color:var(--mute);font-size:15px;margin:0 0 14px}
+.night b{color:var(--gold);font-weight:700}
+.play{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+.card{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);border-radius:20px;padding:20px}
+.stage{display:grid;gap:14px;justify-items:center;text-align:center}
+.turn{font:400 26px/1.1 "Suez One",serif;margin:0}
+.turn span{color:var(--gold)}
+.fig{position:relative;width:100%;height:clamp(250px,40vw,340px)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+#dg{transform-box:view-box;transform-origin:100px 288px}
+.spin #dg{animation:wob .22s linear infinite}
+.land #dg{animation:settle .6s ease-out}
+@keyframes wob{0%{transform:rotate(-9deg) scaleX(1)}50%{transform:rotate(9deg) scaleX(.5)}100%{transform:rotate(-9deg) scaleX(1)}}
+@keyframes settle{0%{transform:rotate(14deg)}40%{transform:rotate(-6deg)}70%{transform:rotate(3deg)}100%{transform:rotate(0)}}
+.flame{transform-box:fill-box;transform-origin:50% 100%;animation:fl 1.6s ease-in-out infinite alternate}
+@keyframes fl{from{transform:scale(1,1)}to{transform:scale(.9,1.12)}}
+@media(prefers-reduced-motion:reduce){.spin #dg,.land #dg,.flame{animation:none}}
+.msg{min-height:56px;font-size:18px;max-width:46ch;margin:0}
+.msg b{font-family:"Suez One",serif;font-weight:400;font-size:22px}
+.go{min-height:60px;min-width:220px;padding:10px 28px;border:0;border-radius:999px;background:linear-gradient(180deg,#ffd36e,var(--gold));color:#2a1a00;font:400 24px/1 "Suez One",serif;box-shadow:0 6px 0 #a8741a}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 #a8741a}
+.go:disabled{opacity:.6;cursor:default}
+.hint{color:var(--mute);font-size:13px;margin:-4px 0 0}
+.pot{display:flex;align-items:center;gap:14px;justify-content:center;background:#0c1230;border:1px solid var(--line);border-radius:16px;padding:10px 18px;width:100%}
+.pot svg{width:150px;height:60px;flex:none}
+.pot .n{font:400 34px/1 "Suez One",serif;color:var(--gold)}
+.pot .l{color:var(--mute);font-size:14px}
+h2{font:400 22px/1.1 "Suez One",serif;margin:0 0 12px}
+.side{display:grid;gap:20px}
+.pl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pl li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:2px solid transparent;background:#141c45}
+.pl li.on{border-color:var(--gold);background:#2a2a52}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#10153a}
+.nm{font-weight:500;overflow-wrap:anywhere}
+.nm small{display:block;color:var(--gold);font-size:13px;font-weight:400}
+.cn{display:flex;align-items:center;gap:6px;font:400 22px/1 "Suez One",serif;white-space:nowrap}
+.cn svg{width:22px;height:22px}
+.rules{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:6px 12px;align-items:center;font-size:15px}
+.lt{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font:400 20px/1 "Suez One",serif;color:#fff}
+.rules .w{font-weight:700}
+.rules .d{color:var(--mute)}
+.log{list-style:none;margin:0;padding:0;font-size:14px;color:var(--mute);display:grid;gap:4px}
+.log li:first-child{color:var(--ink)}
+.ov{position:fixed;inset:0;background:rgba(6,9,28,.78);display:none;place-items:center;padding:16px;z-index:5}
+.ov.show{display:grid}
+.box{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto}
+.box h3{font:400 28px/1.1 "Suez One",serif;margin:0 0 6px;color:var(--gold)}
+.box p{margin:0 0 14px}
+.opts{display:grid;gap:10px}
+.opt{min-height:52px;text-align:start;padding:10px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);font-size:17px}
+.opt:hover:not(:disabled){border-color:var(--gold)}
+.opt.ok{border-color:var(--ok);background:#173d3a}
+.opt.no{border-color:var(--bad);background:#4a1f2a}
+.fact{margin-top:14px;padding:12px 14px;border-radius:12px;background:#0c1230;color:var(--mute);font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.names input,.box select{width:100%;min-height:44px;font:16px Rubik,sans-serif;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#0c1230;color:var(--ink)}
+.box label{display:block;font-size:14px;color:var(--mute);margin:12px 0 6px}
+.rank{list-style:none;padding:0;margin:0 0 6px;display:grid;gap:6px}
+.rank li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;background:#141c45}
+.rank li:first-child{background:#3a3214;color:var(--gold);font-weight:700}
+.err{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}
+@media(max-width:760px){.play{grid-template-columns:minmax(0,1fr)}.go{min-width:0;width:100%}}
+@media(max-width:420px){.names{grid-template-columns:minmax(0,1fr)}.pot svg{width:110px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>סביבון משפחתי</h1>
+      <p class="sub">משחק סביבון לכל המשפחה: מסובבים בתורות, אוספים מטבעות, ועונים על שאלות חנוכה.</p>
+    </div>
+    <div class="tools">
+      <button class="btn" id="snd" type="button" aria-pressed="true">צליל: פועל</button>
+      <button class="btn" id="newg" type="button">משחק חדש</button>
+    </div>
+  </header>
+
+  <svg class="menorah" id="men" viewBox="0 0 520 150" role="img" aria-label="חנוכייה"></svg>
+  <p class="night" id="night"></p>
+
+  <main class="play">
+    <section class="card stage" aria-live="polite">
+      <p class="turn" id="turn"></p>
+      <div class="fig" id="fig">
+        <svg viewBox="0 0 200 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+          <defs>
+            <linearGradient id="wood" x1="0" x2="1"><stop offset="0" stop-color="#e9c48a"/><stop offset="1" stop-color="#b98447"/></linearGradient>
+            <linearGradient id="sheen" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+          </defs>
+          <ellipse cx="100" cy="292" rx="46" ry="6" fill="#000" opacity=".35"/>
+          <g id="dg">
+            <rect x="91" y="10" width="18" height="74" rx="8" fill="url(#wood)"/>
+            <rect x="91" y="10" width="7" height="74" rx="3" fill="#fff" opacity=".25"/>
+            <path d="M138 82 L160 70 L160 196 L138 210 Z" id="side" fill="#1b3a9c"/>
+            <path d="M40 82 L62 70 L160 70 L138 82 Z" fill="#c99a5c"/>
+            <rect x="40" y="82" width="98" height="128" rx="6" id="face" fill="#2d5be3"/>
+            <rect x="40" y="82" width="98" height="128" rx="6" fill="url(#sheen)"/>
+            <rect x="48" y="90" width="82" height="112" rx="4" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+            <text id="let" x="89" y="172" text-anchor="middle" font-family="Suez One, serif" font-size="84" fill="#fff">נ</text>
+            <path d="M40 210 L138 210 L100 288 Z" fill="url(#wood)"/>
+            <path d="M138 210 L160 196 L100 288 Z" fill="#8a5c2c"/>
+          </g>
+        </svg>
+      </div>
+      <p class="msg" id="msg"></p>
+      <button class="go" id="go" type="button">סובבו!</button>
+      <p class="hint">אפשר גם ללחוץ על מקש הרווח</p>
+      <div class="pot">
+        <svg id="pile" viewBox="0 0 150 60" aria-hidden="true"></svg>
+        <div><div class="n" id="potn">0</div><div class="l">מטבעות בקופה</div></div>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card">
+        <h2>המשתתפים</h2>
+        <ul class="pl" id="pl"></ul>
+      </section>
+      <section class="card">
+        <h2>מה כל אות אומרת</h2>
+        <div class="rules" id="rules"></div>
+      </section>
+      <section class="card">
+        <h2>מה קרה עד עכשיו</h2>
+        <ul class="log" id="log"></ul>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<div class="ov" id="qov" role="dialog" aria-modal="true" aria-labelledby="qt">
+  <div class="box">
+    <h3 id="qt">שאלת חנוכה</h3>
+    <p id="qq"></p>
+    <div class="opts" id="qo"></div>
+    <div id="qf"></div>
+  </div>
+</div>
+
+<div class="ov" id="sov" role="dialog" aria-modal="true" aria-labelledby="st">
+  <div class="box">
+    <h3 id="st">משחק חדש</h3>
+    <p>כתבו את שמות המשתתפים (2 עד 6). המשחק נמשך 8 לילות: בכל לילה כל אחד מסובב פעם אחת.</p>
+    <div class="names" id="names"></div>
+    <label for="coins">מטבעות לכל משתתף בהתחלה</label>
+    <select id="coins"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
+    <div class="err" id="serr"></div>
+    <div class="row"><button class="go" id="start" type="button">מתחילים</button><button class="btn" id="scancel" type="button">ביטול</button></div>
+  </div>
+</div>
+
+<div class="ov" id="eov" role="dialog" aria-modal="true" aria-labelledby="et">
+  <div class="box">
+    <h3 id="et">חג שמח!</h3>
+    <p id="ew"></p>
+    <ul class="rank" id="er"></ul>
+    <div class="row"><button class="go" id="again" type="button">עוד סיבוב</button><button class="btn" id="enew" type="button">שמות חדשים</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLS=['#ffb4a2','#9fd3ff','#ffd36e','#b5f0c8','#d7b8ff','#ffc2e2'];
+const L={
+  'נ':{w:'נס',c:'#2d5be3',s:'#1b3a9c',d:'לא לוקחים ולא נותנים, אבל מקבלים שאלת חנוכה'},
+  'ג':{w:'גדול',c:'#e39a17',s:'#9c6608',d:'לוקחים את כל הקופה'},
+  'ה':{w:'היה',c:'#d8432f',s:'#8f2416',d:'לוקחים חצי קופה (מעגלים למעלה)'},
+  'פ':{w:'פה',c:'#12a3a3',s:'#0a6b6b',d:'מוסיפים מטבע אחד לקופה'}
+};
+const LK=Object.keys(L);
+const Q=[
+  {q:'כמה נרות יש בחנוכייה, כולל השמש?',a:['9','8','10'],f:'שמונה נרות לשמונת הלילות, ועוד השמש שמדליק אותם.'},
+  {q:'מה ראשי התיבות של האותיות על הסביבון בארץ?',a:['נס גדול היה פה','נס גדול היה שם','נר גדול היה פה'],f:'בארץ כותבים פ, כי הנס קרה כאן.'},
+  {q:'איזו אות כתובה על סביבונים בחוץ לארץ במקום פ?',a:['ש','ת','מ'],f:'ש, מלשון "נס גדול היה שם".'},
+  {q:'איך נקרא הנר שמדליקים איתו את שאר הנרות?',a:['השמש','המאיר','הנר הגדול'],f:'השמש עומד בדרך כלל גבוה יותר או בצד, כדי שיהיה ברור שהוא לא אחד משמונת הנרות.'},
+  {q:'מי הנהיג את מרד החשמונאים אחרי מות מתתיהו?',a:['יהודה המכבי','שמשון הגיבור','דוד המלך'],f:'יהודה, בנו של מתתיהו, הוביל את הלוחמים לשחרור ירושלים.'},
+  {q:'פך השמן הספיק ליום אחד. כמה ימים הוא דלק?',a:['8','7','3'],f:'לכן חנוכה נמשך שמונה ימים.'},
+  {q:'באיזה תאריך עברי מתחילה חנוכה?',a:['כ״ה בכסלו','ט״ו בשבט','י״ד באדר'],f:'החג מתחיל בכ״ה בכסלו ונמשך עד ב׳ או ג׳ בטבת.'},
+  {q:'על מה מזכיר השם "חנוכה"?',a:['חנוכת בית המקדש מחדש','חניכת ילדים לצופים','חנייה של צבא'],f:'אחרי הניצחון טיהרו את המקדש וחנכו אותו מחדש.'},
+  {q:'מה נהוג לאכול בחנוכה?',a:['סופגניות ולביבות','אוזני המן','מצות'],f:'מאכלים מטוגנים בשמן, זכר לנס פך השמן.'},
+  {q:'מה שמו של המלך היווני בסיפור חנוכה?',a:['אנטיוכוס','אחשוורוש','נבוכדנצר'],f:'אנטיוכוס הרביעי אסר על היהודים לקיים את מצוותיהם.'},
+  {q:'מאיזה מקום יצאו מתתיהו ובניו?',a:['מודיעין','יריחו','בית לחם'],f:'בכל שנה מעבירים לפיד ממודיעין, זכר למכבים.'},
+  {q:'כמה נרות מדליקים בלילה החמישי, בלי השמש?',a:['5','4','6'],f:'בכל לילה מוסיפים נר אחד.'},
+  {q:'כמה נרות דולקים בכל שמונת הלילות יחד, בלי השמשים?',a:['36','44','28'],f:'1+2+3+4+5+6+7+8 = 36. עם השמשים יוצא 44.'},
+  {q:'איפה נהוג להניח את החנוכייה?',a:['ליד החלון או הפתח','בתוך הארון','במטבח, ליד הכיור'],f:'כדי שהאור ייראה מבחוץ ויפרסם את הנס.'},
+  {q:'איך נקרא הכסף שנותנים לילדים בחנוכה?',a:['דמי חנוכה','דמי כיס','דמי חג'],f:'היום רבים מחליפים אותו במטבעות שוקולד.'},
+  {q:'כמה זמן צריכים הנרות לדלוק לפחות?',a:['חצי שעה','חמש דקות','כל הלילה'],f:'לפי ההלכה, לפחות חצי שעה אחרי צאת הכוכבים.'}
+];
+
+let S, busy=false, sound=true, ac=null;
+
+function sample(){
+  return {players:[{n:'סבתא רחל',c:9,col:0},{n:'אבא',c:12,col:1},{n:'נועה',c:7,col:2},{n:'יואב',c:10,col:3}],
+    pot:4,turn:2,night:3,last:'ה',start:10,used:[],over:false,
+    log:['לילה 3: אבא קיבל חצי קופה (+3)','לילה 3: סבתא רחל ענתה נכון על שאלה (+2)','לילה 2: יואב הוסיף מטבע לקופה','לילה 2: נועה לקחה את כל הקופה (+6)']};
+}
+function fresh(names,coins){
+  const players=names.map((n,i)=>({n,c:coins-1,col:i%COLS.length}));
+  return {players,pot:players.length,turn:0,night:1,last:null,start:coins,used:[],over:false,log:['כל משתתף שם מטבע אחד בקופה. בהצלחה!']};
+}
+
+function coin(x,y,r){
+  return `<g transform="translate(${x} ${y})"><ellipse rx="${r}" ry="${r*.42}" cy="${r*.22}" fill="#a8741a"/><ellipse rx="${r}" ry="${r*.42}" fill="#f4b942"/><ellipse rx="${r*.68}" ry="${r*.28}" fill="none" stroke="#ffe39a" stroke-width="1.5"/></g>`;
+}
+const flatCoin=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#a8741a"/><circle cx="12" cy="11" r="10" fill="#f4b942"/><circle cx="12" cy="11" r="6.5" fill="none" stroke="#ffe39a" stroke-width="1.6"/></svg>`;
+
+function menorah(){
+  const lit=Math.min(S.night,8), W=520, cx=W/2;
+  let g=`<rect x="${cx-70}" y="136" width="140" height="10" rx="5" fill="#b8892f"/><rect x="${cx-8}" y="92" width="16" height="46" fill="#d9a43c"/>`;
+  g+=`<path d="M${cx-230} 92 H${cx+230}" stroke="#d9a43c" stroke-width="10" stroke-linecap="round"/>`;
+  const slots=[];
+  for(let i=1;i<=8;i++){ const k=i<=4?i:i+1; slots.push({x:cx+230-(k-1)*57.5, on:i<=lit, sh:false}); }
+  slots.push({x:cx,on:true,sh:true});
+  for(const s of slots){
+    const top=s.sh?28:46, base=88;
+    g+=`<rect x="${s.x-7}" y="${top}" width="14" height="${base-top}" rx="3" fill="${s.on?'#f7f1e3':'#6f78a8'}"/>`;
+    g+=`<rect x="${s.x-11}" y="${base}" width="22" height="6" rx="3" fill="#d9a43c"/>`;
+    if(s.on) g+=`<circle cx="${s.x}" cy="${top-10}" r="18" fill="#ffb347" opacity=".18"/><path class="flame" d="M${s.x} ${top-24} C${s.x+9} ${top-12} ${s.x+7} ${top-2} ${s.x} ${top-2} C${s.x-7} ${top-2} ${s.x-9} ${top-12} ${s.x} ${top-24}Z" fill="#ff9a3c"/><path d="M${s.x} ${top-14} C${s.x+4} ${top-8} ${s.x+3} ${top-3} ${s.x} ${top-3} C${s.x-3} ${top-3} ${s.x-4} ${top-8} ${s.x} ${top-14}Z" fill="#fff1b8"/>`;
+  }
+  $('men').innerHTML=g;
+  $('night').innerHTML=S.over?'כל שמונת הנרות דולקים. חג שמח!':`לילה <b>${S.night}</b> מתוך 8`;
+}
+
+function pile(){
+  const n=Math.min(S.pot,24); let g='';
+  let s=7;const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  for(let i=0;i<n;i++){ const col=i%6, row=Math.floor(i/6); g+=coin(25+col*20+(row%2)*10+rnd()*4, 48-row*9-rnd()*2, 11); }
+  if(!n) g=`<text x="75" y="36" text-anchor="middle" fill="#6f78a8" font-size="14" font-family="Rubik">ריקה</text>`;
+  $('pile').innerHTML=g; $('potn').textContent=S.pot;
+}
+
+function face(l){
+  $('let').textContent=l; $('face').setAttribute('fill',L[l].c); $('side').setAttribute('fill',L[l].s);
+}
+
+function render(){
+  const P=S.players, cur=P[S.turn];
+  $('turn').innerHTML=S.over?'המשחק נגמר':`התור של <span>${esc(cur.n)}</span>`;
+  $('pl').innerHTML=P.map((p,i)=>`<li class="${i===S.turn&&!S.over?'on':''}"><div class="av" style="background:${COLS[p.col]}">${esc(p.n.trim()[0]||'?')}</div><div class="nm">${esc(p.n)}${i===S.turn&&!S.over?'<small>מסובב עכשיו</small>':''}</div><div class="cn">${p.c}${flatCoin}</div></li>`).join('');
+  $('log').innerHTML=S.log.slice(0,6).map(t=>`<li>${esc(t)}</li>`).join('');
+  $('go').disabled=busy||S.over;
+  menorah(); pile();
+}
+
+$('rules').innerHTML=LK.map(k=>`<div class="lt" style="background:${L[k].c}">${k}</div><div class="w">${L[k].w}</div><div class="d">${L[k].d}</div>`).join('');
+
+function beep(f,d,t='triangle',v=.08){
+  if(!sound) return;
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;
+    o.type=t;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);
+    o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d);
+  }catch(e){}
+}
+const clink=()=>{beep(1760,.15,'sine',.06);setTimeout(()=>beep(2350,.2,'sine',.05),70)};
+const fanfare=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.3,'triangle',.07),i*120));
+
+function addLog(t){ S.log.unshift(`לילה ${S.night}: ${t}`); S.log=S.log.slice(0,12); }
+
+function spin(){
+  if(busy||S.over) return;
+  busy=true; render();
+  const res=LK[Math.floor(Math.random()*4)];
+  const fig=$('fig'); fig.classList.remove('land'); fig.classList.add('spin');
+  $('msg').textContent='הסביבון מסתובב…';
+  let i=LK.indexOf($('let').textContent)+1, delay=55;
+  const step=()=>{
+    face(LK[i++%4]); beep(300+Math.random()*80,.04,'square',.03);
+    delay*=1.17;
+    if(delay<430) setTimeout(step,delay);
+    else{ face(res); fig.classList.remove('spin'); void fig.offsetWidth; fig.classList.add('land'); setTimeout(()=>apply(res),450); }
+  };
+  step();
+}
+
+function apply(l){
+  const p=S.players[S.turn]; S.last=l;
+  let m=`<b>${l} – ${L[l].w}!</b> `;
+  if(l==='נ'){ m+=`ל${esc(p.n)} מגיעה שאלת חנוכה על 2 מטבעות.`; $('msg').innerHTML=m; addLog(`${p.n} סובב נ`); setTimeout(ask,500); return; }
+  if(l==='ג'){ const n=S.pot; p.c+=n; S.pot=0; m+=`כל הקופה ל${esc(p.n)}: +${n}`; addLog(`${p.n} לקח את כל הקופה (+${n})`); if(n) clink(); }
+  if(l==='ה'){ const h=Math.ceil(S.pot/2); p.c+=h; S.pot-=h; m+=`חצי קופה ל${esc(p.n)}: +${h}`; addLog(`${p.n} קיבל חצי קופה (+${h})`); if(h) clink(); }
+  if(l==='פ'){ if(p.c>0){p.c--;S.pot++; m+=`מטבע אחד מ${esc(p.n)} עובר לקופה.`; addLog(`${p.n} הוסיף מטבע לקופה`); beep(500,.15);} else { m+=`אין ל${esc(p.n)} מטבעות, אז מוותרים הפעם.`; addLog(`${p.n} סובב פ בלי מטבעות`); } }
+  $('msg').innerHTML=m; next();
+}
+
+function next(){
+  if(S.pot===0){
+    let k=0; for(const q of S.players) if(q.c>0){q.c--;k++;}
+    S.pot+=k; if(k){ addLog(`הקופה התרוקנה, וכל מי שיש לו מטבעות שם אחד (+${k})`); $('msg').innerHTML+=` <br>הקופה התרוקנה: כולם שמים מטבע.`; }
+  }
+  S.turn++;
+  if(S.turn>=S.players.length){ S.turn=0; S.night++; if(S.night>8){ S.night=8; S.over=true; } else beep(880,.25,'sine',.05); }
+  busy=false; render();
+  if(S.over) setTimeout(finish,900);
+}
+
+function ask(){
+  let pool=Q.map((_,i)=>i).filter(i=>!S.used.includes(i));
+  if(!pool.length){ S.used=[]; pool=Q.map((_,i)=>i); }
+  const qi=pool[Math.floor(Math.random()*pool.length)]; S.used.push(qi);
+  const q=Q[qi], p=S.players[S.turn];
+  const opts=q.a.map((t,i)=>({t,ok:i===0})).sort(()=>Math.random()-.5);
+  $('qt').textContent=`שאלה ל${p.n}`;
+  $('qq').textContent=q.q;
+  $('qf').innerHTML='';
+  $('qo').innerHTML=opts.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${esc(o.t)}</button>`).join('');
+  $('qov').classList.add('show');
+  $('qo').querySelector('button').focus();
+  $('qo').onclick=e=>{
+    const b=e.target.closest('.opt'); if(!b) return;
+    const o=opts[+b.dataset.i]; const all=[...$('qo').children];
+    all.forEach((x,i)=>{x.disabled=true; if(opts[i].ok) x.classList.add('ok');});
+    if(o.ok){ p.c+=2; clink(); addLog(`${p.n} ענה נכון על שאלה (+2)`); }
+    else { b.classList.add('no'); beep(180,.3,'sawtooth',.05); addLog(`${p.n} כמעט ידע את התשובה`); }
+    $('qf').innerHTML=`<div class="fact"><b style="color:${o.ok?'var(--ok)':'var(--bad)'}">${o.ok?'נכון! +2 מטבעות':'לא הפעם'}</b><br>${esc(q.f)}</div><div class="row"><button class="go" id="qnext" type="button">ממשיכים</button></div>`;
+    $('qnext').focus();
+    $('qnext').onclick=()=>{ $('qov').classList.remove('show'); $('msg').innerHTML=`<b>נ – נס!</b> ${esc(p.n)} ${o.ok?'ענה נכון: +2 מטבעות':'לא ידע הפעם, אבל ממשיכים'}.`; next(); };
+  };
+}
+
+function finish(){
+  const r=[...S.players].sort((a,b)=>b.c-a.c), top=r[0].c, w=r.filter(p=>p.c===top).map(p=>p.n);
+  $('ew').textContent=w.length>1?`תיקו בראש! ${w.join(' ו')} סיימו עם ${top} מטבעות.`:`הכי הרבה מטבעות: ${w[0]}, עם ${top}.`;
+  $('er').innerHTML=r.map(p=>`<li><span>${esc(p.n)}</span><span>${p.c} מטבעות</span></li>`).join('');
+  $('eov').classList.add('show'); fanfare(); $('again').focus();
+}
+
+function openSetup(){
+  const cur=S.players.map(p=>p.n);
+  $('names').innerHTML=Array.from({length:6},(_,i)=>`<input id="nm${i}" maxlength="16" placeholder="משתתף ${i+1}" value="${esc(cur[i]||'')}" aria-label="שם משתתף ${i+1}">`).join('');
+  $('coins').value=String(S.start||10); $('serr').textContent='';
+  $('sov').classList.add('show'); $('nm0').focus();
+}
+function startGame(names){
+  S=fresh(names,+$('coins').value); busy=false;
+  ['sov','eov','qov'].forEach(id=>$(id).classList.remove('show'));
+  face('נ'); $('msg').textContent=`${names[0]} פותח את המשחק. לחצו "סובבו!"`; render();
+}
+
+$('go').onclick=spin;
+$('newg').onclick=openSetup;
+$('scancel').onclick=()=>$('sov').classList.remove('show');
+$('start').onclick=()=>{
+  const names=[...Array(6).keys()].map(i=>$('nm'+i).value.trim()).filter(Boolean);
+  if(names.length<2){ $('serr').textContent='צריך לפחות שני משתתפים.'; return; }
+  startGame(names);
+};
+$('again').onclick=()=>{ $('coins').value=String(S.start); startGame(S.players.map(p=>p.n)); };
+$('enew').onclick=()=>{ $('eov').classList.remove('show'); openSetup(); };
+$('snd').onclick=()=>{ sound=!sound; $('snd').textContent=sound?'צליל: פועל':'צליל: כבוי'; $('snd').setAttribute('aria-pressed',sound); };
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&!e.target.closest('input,select,button')&&!document.querySelector('.ov.show')){ e.preventDefault(); spin(); }
+});
+
+function boot(d){
+  S=(d&&d.players&&d.players.length)?d:sample();
+  busy=false;
+  face(S.last||'נ');
+  $('msg').innerHTML=S.over?'המשחק נגמר. אפשר להתחיל משחק חדש.':`דוגמה למשחק באמצע. לחצו "משחק חדש" כדי לשחק עם השמות שלכם, או פשוט סובבו.`;
+  render();
+  if(S.over) finish();
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
