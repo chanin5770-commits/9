@@ -76,6 +76,7 @@ h2{font:400 22px/1.1 "Suez One",serif;margin:0 0 12px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto}
 .box h3{font:400 28px/1.1 "Suez One",serif;margin:0 0 6px;color:var(--gold)}
 .box p{margin:0 0 14px}
+#qq{font-size:clamp(19px,3vw,23px);font-weight:500;line-height:1.35}
 .opts{display:grid;gap:10px}
 .opt{min-height:52px;text-align:start;padding:10px 16px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);font-size:17px}
 .opt:hover:not(:disabled){border-color:var(--gold)}
@@ -90,6 +91,22 @@ h2{font:400 22px/1.1 "Suez One",serif;margin:0 0 12px}
 .rank li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:10px;background:#141c45}
 .rank li:first-child{background:#3a3214;color:var(--gold);font-weight:700}
 .err{color:var(--bad);font-size:14px;min-height:20px;margin-top:8px}
+.box.wide{width:min(720px,100%)}
+.box textarea,.qf input{width:100%;min-height:44px;font:16px Rubik,sans-serif;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#0c1230;color:var(--ink)}
+.box textarea{min-height:90px;resize:vertical}
+.qf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;padding:14px;border-radius:14px;background:#141c45;margin-bottom:14px}
+.qf .full{grid-column:1/-1}
+.qf label{margin:6px 0 4px}
+.ql{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ql li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:10px 12px;border-radius:12px;background:#141c45}
+.ql .qtx{font-weight:500}
+.ql .ans{display:block;color:var(--mute);font-size:14px;font-weight:400}
+.ql .act{display:flex;gap:6px}
+.ql .act .btn{min-height:40px;padding:6px 12px;font-size:14px}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;background:#33407a;color:var(--ink);margin-inline-start:6px;font-weight:400}
+.reveal{margin-top:12px;padding:14px;border-radius:14px;background:#173d3a;border:2px solid var(--ok);font-size:19px}
+.note{color:var(--mute);font-size:14px}
+@media(max-width:520px){.qf{grid-template-columns:minmax(0,1fr)}.ql li{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:760px){.play{grid-template-columns:minmax(0,1fr)}.go{min-width:0;width:100%}}
 @media(max-width:420px){.names{grid-template-columns:minmax(0,1fr)}.pot svg{width:110px}}
 </style>
@@ -99,10 +116,11 @@ h2{font:400 22px/1.1 "Suez One",serif;margin:0 0 12px}
   <header class="top">
     <div>
       <h1>סביבון משפחתי</h1>
-      <p class="sub">משחק סביבון לכל המשפחה: מסובבים בתורות, אוספים מטבעות, ועונים על שאלות חנוכה.</p>
+      <p class="sub">מסובבים בתורות, אוספים מטבעות, וכשיוצא נ עונים על שאלה על המשפחה: זכרונות, תאריכים ופדיחות.</p>
     </div>
     <div class="tools">
       <button class="btn" id="snd" type="button" aria-pressed="true">צליל: פועל</button>
+      <button class="btn" id="qed" type="button">השאלות של המשפחה</button>
       <button class="btn" id="newg" type="button">משחק חדש</button>
     </div>
   </header>
@@ -169,11 +187,40 @@ h2{font:400 22px/1.1 "Suez One",serif;margin:0 0 12px}
   </div>
 </div>
 
+<div class="ov" id="fov" role="dialog" aria-modal="true" aria-labelledby="ft">
+  <div class="box wide">
+    <h3 id="ft">השאלות של המשפחה</h3>
+    <p>זכרונות, תאריכים, אירועים ופדיחות. כתבו שאלה ותשובה. אם תוסיפו גם תשובות שגויות, תהיה שאלה אמריקאית. בלי תשובות שגויות זו שאלה פתוחה: עונים בקול, מגלים את התשובה, והמשפחה מחליטה אם זה נכון.</p>
+    <div class="qf">
+      <div class="full"><label for="fq">השאלה</label><input id="fq" maxlength="160" placeholder="למשל: איפה סבא הציע לסבתא נישואים?"></div>
+      <div class="full"><label for="fa">התשובה הנכונה</label><input id="fa" maxlength="80"></div>
+      <div><label for="fw1">תשובה שגויה (לא חובה)</label><input id="fw1" maxlength="80"></div>
+      <div><label for="fw2">עוד תשובה שגויה (לא חובה)</label><input id="fw2" maxlength="80"></div>
+      <div class="full"><label for="ff">הסיפור מאחורי התשובה (לא חובה)</label><input id="ff" maxlength="200" placeholder="מופיע אחרי שעונים"></div>
+      <div class="full row" style="margin-top:10px"><button class="go" id="fsave" type="button">הוספת שאלה</button><button class="btn" id="fclear" type="button" hidden>ביטול עריכה</button></div>
+      <div class="full err" id="ferr"></div>
+    </div>
+    <h2 id="fcount"></h2>
+    <p class="note" id="fnote"></p>
+    <ul class="ql" id="fl"></ul>
+    <details style="margin-top:16px">
+      <summary class="note" style="cursor:pointer">העברת השאלות למכשיר אחר</summary>
+      <p class="note">השאלות נשמרות בדפדפן הזה בלבד. כדי לשחק במכשיר אחר, העתיקו אותן לכאן ושם הדביקו.</p>
+      <textarea id="fio" aria-label="השאלות כטקסט"></textarea>
+      <div class="row"><button class="btn" id="fcopy" type="button">העתקת השאלות</button><button class="btn" id="fimp" type="button">טעינת השאלות מהתיבה</button><button class="btn" id="freset" type="button">חזרה לשאלות הדוגמה</button></div>
+      <div class="err" id="fioerr"></div>
+    </details>
+    <div class="row"><button class="go" id="fdone" type="button">סיימתי</button></div>
+  </div>
+</div>
+
 <div class="ov" id="sov" role="dialog" aria-modal="true" aria-labelledby="st">
   <div class="box">
     <h3 id="st">משחק חדש</h3>
     <p>כתבו את שמות המשתתפים (2 עד 6). המשחק נמשך 8 לילות: בכל לילה כל אחד מסובב פעם אחת.</p>
     <div class="names" id="names"></div>
+    <label for="mode">אילו שאלות לשאול כשיוצא נ</label>
+    <select id="mode"><option value="family">שאלות על המשפחה</option><option value="mix">גם משפחה וגם חנוכה</option><option value="hanukkah">שאלות חנוכה בלבד</option></select>
     <label for="coins">מטבעות לכל משתתף בהתחלה</label>
     <select id="coins"><option>5</option><option selected>10</option><option>15</option><option>20</option></select>
     <div class="err" id="serr"></div>
@@ -196,7 +243,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLS=['#ffb4a2','#9fd3ff','#ffd36e','#b5f0c8','#d7b8ff','#ffc2e2'];
 const L={
-  'נ':{w:'נס',c:'#2d5be3',s:'#1b3a9c',d:'לא לוקחים ולא נותנים, אבל מקבלים שאלת חנוכה'},
+  'נ':{w:'נס',c:'#2d5be3',s:'#1b3a9c',d:'לא לוקחים ולא נותנים, אבל עונים על שאלה'},
   'ג':{w:'גדול',c:'#e39a17',s:'#9c6608',d:'לוקחים את כל הקופה'},
   'ה':{w:'היה',c:'#d8432f',s:'#8f2416',d:'לוקחים חצי קופה (מעגלים למעלה)'},
   'פ':{w:'פה',c:'#12a3a3',s:'#0a6b6b',d:'מוסיפים מטבע אחד לקופה'}
@@ -225,12 +272,12 @@ let S, busy=false, sound=true, ac=null;
 
 function sample(){
   return {players:[{n:'סבתא רחל',c:9,col:0},{n:'אבא',c:12,col:1},{n:'נועה',c:7,col:2},{n:'יואב',c:10,col:3}],
-    pot:4,turn:2,night:3,last:'ה',start:10,used:[],over:false,
-    log:['לילה 3: אבא קיבל חצי קופה (+3)','לילה 3: סבתא רחל ענתה נכון על שאלה (+2)','לילה 2: יואב הוסיף מטבע לקופה','לילה 2: נועה לקחה את כל הקופה (+6)']};
+    pot:4,turn:2,night:3,last:'ה',start:10,mode:'family',used:[],over:false,
+    log:['לילה 3: אבא: חצי קופה (+3)','לילה 3: סבתא רחל: תשובה נכונה (+2)','לילה 2: יואב: מטבע אחד לקופה','לילה 2: נועה: כל הקופה (+6)']};
 }
 function fresh(names,coins){
   const players=names.map((n,i)=>({n,c:coins-1,col:i%COLS.length}));
-  return {players,pot:players.length,turn:0,night:1,last:null,start:coins,used:[],over:false,log:['כל משתתף שם מטבע אחד בקופה. בהצלחה!']};
+  return {players,pot:players.length,turn:0,night:1,last:null,start:coins,mode:$('mode').value,used:[],over:false,log:['כל משתתף שם מטבע אחד בקופה. בהצלחה!']};
 }
 
 function coin(x,y,r){
@@ -270,7 +317,7 @@ function face(l){
 function render(){
   const P=S.players, cur=P[S.turn];
   $('turn').innerHTML=S.over?'המשחק נגמר':`התור של <span>${esc(cur.n)}</span>`;
-  $('pl').innerHTML=P.map((p,i)=>`<li class="${i===S.turn&&!S.over?'on':''}"><div class="av" style="background:${COLS[p.col]}">${esc(p.n.trim()[0]||'?')}</div><div class="nm">${esc(p.n)}${i===S.turn&&!S.over?'<small>מסובב עכשיו</small>':''}</div><div class="cn">${p.c}${flatCoin}</div></li>`).join('');
+  $('pl').innerHTML=P.map((p,i)=>`<li class="${i===S.turn&&!S.over?'on':''}"><div class="av" style="background:${COLS[p.col]}">${esc(p.n.trim()[0]||'?')}</div><div class="nm">${esc(p.n)}${i===S.turn&&!S.over?'<small>התור עכשיו</small>':''}</div><div class="cn">${p.c}${flatCoin}</div></li>`).join('');
   $('log').innerHTML=S.log.slice(0,6).map(t=>`<li>${esc(t)}</li>`).join('');
   $('go').disabled=busy||S.over;
   menorah(); pile();
@@ -311,10 +358,10 @@ function spin(){
 function apply(l){
   const p=S.players[S.turn]; S.last=l;
   let m=`<b>${l} – ${L[l].w}!</b> `;
-  if(l==='נ'){ m+=`ל${esc(p.n)} מגיעה שאלת חנוכה על 2 מטבעות.`; $('msg').innerHTML=m; addLog(`${p.n} סובב נ`); setTimeout(ask,500); return; }
-  if(l==='ג'){ const n=S.pot; p.c+=n; S.pot=0; m+=`כל הקופה ל${esc(p.n)}: +${n}`; addLog(`${p.n} לקח את כל הקופה (+${n})`); if(n) clink(); }
-  if(l==='ה'){ const h=Math.ceil(S.pot/2); p.c+=h; S.pot-=h; m+=`חצי קופה ל${esc(p.n)}: +${h}`; addLog(`${p.n} קיבל חצי קופה (+${h})`); if(h) clink(); }
-  if(l==='פ'){ if(p.c>0){p.c--;S.pot++; m+=`מטבע אחד מ${esc(p.n)} עובר לקופה.`; addLog(`${p.n} הוסיף מטבע לקופה`); beep(500,.15);} else { m+=`אין ל${esc(p.n)} מטבעות, אז מוותרים הפעם.`; addLog(`${p.n} סובב פ בלי מטבעות`); } }
+  if(l==='נ'){ m+=`ל${esc(p.n)} מגיעה שאלה על 2 מטבעות.`; $('msg').innerHTML=m; addLog(`${p.n}: נ – נס`); setTimeout(ask,500); return; }
+  if(l==='ג'){ const n=S.pot; p.c+=n; S.pot=0; m+=`כל הקופה ל${esc(p.n)}: +${n}`; addLog(`${p.n}: כל הקופה (+${n})`); if(n) clink(); }
+  if(l==='ה'){ const h=Math.ceil(S.pot/2); p.c+=h; S.pot-=h; m+=`חצי קופה ל${esc(p.n)}: +${h}`; addLog(`${p.n}: חצי קופה (+${h})`); if(h) clink(); }
+  if(l==='פ'){ if(p.c>0){p.c--;S.pot++; m+=`מטבע אחד מ${esc(p.n)} עובר לקופה.`; addLog(`${p.n}: מטבע אחד לקופה`); beep(500,.15);} else { m+=`אין ל${esc(p.n)} מטבעות, אז מוותרים הפעם.`; addLog(`${p.n}: פ, אבל אין מטבעות`); } }
   $('msg').innerHTML=m; next();
 }
 
@@ -329,29 +376,109 @@ function next(){
   if(S.over) setTimeout(finish,900);
 }
 
+const FKEY='dreidel-family-questions';
+const FDEMO=[
+  {q:'מי במשפחה נרדם הכי מהר מול הטלוויזיה?',a:['אבא, בדרך כלל עוד לפני הפרסומות','נועה','סבתא רחל'],f:'פעם הוא נרדם באמצע הגמר, ופספס את השער היחיד.'},
+  {q:'באיזו שנה התחתנו סבא וסבתא?',a:['1972','1968','1979'],f:'החתונה הייתה בחצר של סבתא רבתא, ובאו כמעט 300 איש.'},
+  {q:'מה סבתא רחל תמיד מכינה כשבאים אליה?',a:['קציצות ברוטב עגבניות'],f:'והיא תמיד אומרת שהפעם הן לא יצאו טוב.'},
+  {q:'מי שבר בטעות את החנוכייה לפני כמה שנים?',a:['יואב, עם כדור'],f:'מאז החנוכייה עומדת על המדף העליון.'},
+  {q:'לאן נסענו בטיול המשפחתי הכי ארוך?',a:['לגליל, לשבוע שלם','לאילת','לירושלים'],f:'ונתקענו עם פנצ׳ר בדרך חזרה.'},
+  {q:'איזה שיר כולם שרים באוטו בכל נסיעה?',a:['״אני ואתה״'],f:''},
+  {q:'מה היה המילה הראשונה של נועה?',a:['״אבא״','״מים״','״הב הב״'],f:'אמא עדיין טוענת שזה היה ״אמא״.'},
+  {q:'מי במשפחה הכי מאחר?',a:['כולם יודעים מי…','אף אחד, אנחנו תמיד בזמן','הכלב'],f:''}
+];
+let FQ=FDEMO, fDemo=true, fEdit=-1;
+try{ const s=JSON.parse(localStorage.getItem(FKEY)); if(Array.isArray(s)){ FQ=s; fDemo=false; } }catch(e){}
+function fSave(){ fDemo=false; try{ localStorage.setItem(FKEY,JSON.stringify(FQ)); }catch(e){} }
+function clean(list){
+  return list.filter(x=>x&&typeof x.q==='string'&&Array.isArray(x.a)&&x.a[0]).map(x=>({q:String(x.q).slice(0,160),a:x.a.filter(Boolean).slice(0,3).map(t=>String(t).slice(0,80)),f:String(x.f||'').slice(0,200)}));
+}
+
+function bank(){
+  const m=S.mode||'family';
+  let b=m==='hanukkah'?Q:m==='mix'?FQ.concat(Q):FQ;
+  return b.length?b:Q;
+}
+
 function ask(){
-  let pool=Q.map((_,i)=>i).filter(i=>!S.used.includes(i));
-  if(!pool.length){ S.used=[]; pool=Q.map((_,i)=>i); }
-  const qi=pool[Math.floor(Math.random()*pool.length)]; S.used.push(qi);
-  const q=Q[qi], p=S.players[S.turn];
-  const opts=q.a.map((t,i)=>({t,ok:i===0})).sort(()=>Math.random()-.5);
+  const B=bank();
+  let pool=B.filter(x=>!S.used.includes(x.q));
+  if(!pool.length){ S.used=[]; pool=B.slice(); }
+  const q=pool[Math.floor(Math.random()*pool.length)]; S.used.push(q.q);
+  const p=S.players[S.turn], fam=FQ.includes(q);
   $('qt').textContent=`שאלה ל${p.n}`;
-  $('qq').textContent=q.q;
+  $('qq').innerHTML=esc(q.q)+(fam?'<span class="tag">על המשפחה</span>':'');
   $('qf').innerHTML='';
-  $('qo').innerHTML=opts.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${esc(o.t)}</button>`).join('');
   $('qov').classList.add('show');
+  const done=ok=>{
+    if(ok){ p.c+=2; clink(); addLog(`${p.n}: תשובה נכונה (+2)`); }
+    else { beep(180,.3,'sawtooth',.05); addLog(`${p.n}: לא הפעם`); }
+    return `<div class="row"><button class="go" id="qnext" type="button">ממשיכים</button></div>`;
+  };
+  const wire=ok=>{ $('qnext').focus(); $('qnext').onclick=()=>{ $('qov').classList.remove('show'); $('msg').innerHTML=`<b>נ – נס!</b> ${esc(p.n)} ${ok?'– תשובה נכונה! +2 מטבעות':'– לא הפעם, ממשיכים'}.`; next(); }; };
+  const story=q.f?`<div class="fact">${esc(q.f)}</div>`:'';
+
+  if(q.a.length<2){
+    $('qo').innerHTML=`<p class="note" style="margin:0">עונים בקול, ואז מגלים את התשובה.</p><button class="go" id="qrev" type="button">גלו את התשובה</button>`;
+    $('qrev').focus();
+    $('qrev').onclick=()=>{
+      $('qo').innerHTML=`<div class="reveal">${esc(q.a[0])}</div>`;
+      $('qf').innerHTML=story+`<p style="margin:14px 0 0">המשפחה מחליטה: האם התשובה של ${esc(p.n)} נכונה?</p><div class="row"><button class="go" id="qy" type="button">כן! +2</button><button class="btn" id="qn" type="button">לא הפעם</button></div>`;
+      $('qy').focus();
+      const pick=ok=>{ $('qf').innerHTML=story+`<div class="fact"><b style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'נכון! +2 מטבעות':'לא הפעם'}</b></div>`+done(ok); wire(ok); };
+      $('qy').onclick=()=>pick(true); $('qn').onclick=()=>pick(false);
+    };
+    return;
+  }
+
+  const opts=q.a.map((t,i)=>({t,ok:i===0})).sort(()=>Math.random()-.5);
+  $('qo').innerHTML=opts.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${esc(o.t)}</button>`).join('');
   $('qo').querySelector('button').focus();
   $('qo').onclick=e=>{
-    const b=e.target.closest('.opt'); if(!b) return;
-    const o=opts[+b.dataset.i]; const all=[...$('qo').children];
-    all.forEach((x,i)=>{x.disabled=true; if(opts[i].ok) x.classList.add('ok');});
-    if(o.ok){ p.c+=2; clink(); addLog(`${p.n} ענה נכון על שאלה (+2)`); }
-    else { b.classList.add('no'); beep(180,.3,'sawtooth',.05); addLog(`${p.n} כמעט ידע את התשובה`); }
-    $('qf').innerHTML=`<div class="fact"><b style="color:${o.ok?'var(--ok)':'var(--bad)'}">${o.ok?'נכון! +2 מטבעות':'לא הפעם'}</b><br>${esc(q.f)}</div><div class="row"><button class="go" id="qnext" type="button">ממשיכים</button></div>`;
-    $('qnext').focus();
-    $('qnext').onclick=()=>{ $('qov').classList.remove('show'); $('msg').innerHTML=`<b>נ – נס!</b> ${esc(p.n)} ${o.ok?'ענה נכון: +2 מטבעות':'לא ידע הפעם, אבל ממשיכים'}.`; next(); };
+    const b=e.target.closest('.opt'); if(!b||b.disabled) return;
+    const o=opts[+b.dataset.i];
+    [...$('qo').children].forEach((x,i)=>{x.disabled=true; if(opts[i].ok) x.classList.add('ok');});
+    if(!o.ok) b.classList.add('no');
+    $('qf').innerHTML=`<div class="fact"><b style="color:${o.ok?'var(--ok)':'var(--bad)'}">${o.ok?'נכון! +2 מטבעות':'לא הפעם'}</b>${q.f?'<br>'+esc(q.f):''}</div>`+done(o.ok);
+    wire(o.ok);
   };
 }
+
+function fRender(){
+  $('fcount').textContent=FQ.length?`${FQ.length} שאלות במאגר`:'עוד אין שאלות';
+  $('fnote').textContent=fDemo?'אלה שאלות לדוגמה על משפחה מומצאת. מחקו או ערכו אותן, והוסיפו את שלכם.':(FQ.length?'':'כשאין שאלות משפחה, המשחק שואל שאלות חנוכה.');
+  $('fl').innerHTML=FQ.map((x,i)=>`<li><div class="qtx">${esc(x.q)}<span class="ans">תשובה: ${esc(x.a[0])}${x.a.length>1?' · אמריקאית':' · שאלה פתוחה'}</span></div><div class="act"><button class="btn" type="button" data-e="${i}">עריכה</button><button class="btn" type="button" data-d="${i}">מחיקה</button></div></li>`).join('');
+  $('fio').value=JSON.stringify(FQ,null,1);
+}
+function fForm(x){
+  $('fq').value=x?x.q:''; $('fa').value=x?x.a[0]:''; $('fw1').value=x?.a[1]||''; $('fw2').value=x?.a[2]||''; $('ff').value=x?.f||'';
+  $('fsave').textContent=x?'שמירת השינויים':'הוספת שאלה'; $('fclear').hidden=!x; $('ferr').textContent='';
+}
+$('qed').onclick=()=>{ fEdit=-1; fForm(null); fRender(); $('fioerr').textContent=''; $('fov').classList.add('show'); $('fq').focus(); };
+$('fdone').onclick=()=>$('fov').classList.remove('show');
+$('fclear').onclick=()=>{ fEdit=-1; fForm(null); };
+$('fsave').onclick=()=>{
+  const q=$('fq').value.trim(), a=$('fa').value.trim();
+  if(!q||!a){ $('ferr').textContent='צריך לכתוב שאלה ותשובה נכונה.'; return; }
+  const x={q,a:[a,$('fw1').value.trim(),$('fw2').value.trim()].filter(Boolean),f:$('ff').value.trim()};
+  if(fEdit>=0) FQ[fEdit]=x; else FQ=[x].concat(FQ);
+  fEdit=-1; fSave(); fForm(null); fRender(); $('fq').focus();
+};
+$('fl').onclick=e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  if(b.dataset.d!==undefined){ FQ=FQ.filter((_,i)=>i!==+b.dataset.d); fEdit=-1; fForm(null); fSave(); fRender(); }
+  else { fEdit=+b.dataset.e; fForm(FQ[fEdit]); $('fq').focus(); $('fov').querySelector('.box').scrollTop=0; }
+};
+$('fcopy').onclick=async()=>{
+  $('fio').select();
+  try{ await navigator.clipboard.writeText($('fio').value); $('fioerr').textContent='הועתק. אפשר להדביק בהודעה או במכשיר אחר.'; }
+  catch(e){ $('fioerr').textContent='לא הצלחתי להעתיק אוטומטית. הטקסט מסומן, העתיקו אותו ידנית.'; }
+};
+$('fimp').onclick=()=>{
+  try{ const l=clean(JSON.parse($('fio').value)); if(!l.length) throw 0; FQ=l; fSave(); fRender(); $('fioerr').textContent=`נטענו ${l.length} שאלות.`; }
+  catch(e){ $('fioerr').textContent='הטקסט בתיבה לא נראה כמו רשימת שאלות שהועתקה מהמשחק.'; }
+};
+$('freset').onclick=()=>{ FQ=FDEMO.slice(); fSave(); fDemo=true; fRender(); };
 
 function finish(){
   const r=[...S.players].sort((a,b)=>b.c-a.c), top=r[0].c, w=r.filter(p=>p.c===top).map(p=>p.n);
@@ -363,13 +490,13 @@ function finish(){
 function openSetup(){
   const cur=S.players.map(p=>p.n);
   $('names').innerHTML=Array.from({length:6},(_,i)=>`<input id="nm${i}" maxlength="16" placeholder="משתתף ${i+1}" value="${esc(cur[i]||'')}" aria-label="שם משתתף ${i+1}">`).join('');
-  $('coins').value=String(S.start||10); $('serr').textContent='';
+  $('coins').value=String(S.start||10); $('mode').value=S.mode||'family'; $('serr').textContent='';
   $('sov').classList.add('show'); $('nm0').focus();
 }
 function startGame(names){
   S=fresh(names,+$('coins').value); busy=false;
-  ['sov','eov','qov'].forEach(id=>$(id).classList.remove('show'));
-  face('נ'); $('msg').textContent=`${names[0]} פותח את המשחק. לחצו "סובבו!"`; render();
+  ['sov','eov','qov','fov'].forEach(id=>$(id).classList.remove('show'));
+  face('נ'); $('msg').textContent=`מתחילים עם ${names[0]}. לחצו "סובבו!"`; render();
 }
 
 $('go').onclick=spin;
