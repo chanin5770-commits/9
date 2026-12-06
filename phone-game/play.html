@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#4a0d1f">
+<title>משחק חנוכה – טלפון</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@700;900&family=Heebo:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--bd:#4a0d1f;--bd2:#2a0611;--bd3:#64142c;--gold:#d6a84e;--gold2:#f3d27a;--cream:#f7eddb;--ink:#fff7e8;--mute:#e0c9b4;--ok:#5fd3a5;--bad:#ff8a7a;--line:rgba(214,168,78,.35)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{background:radial-gradient(600px 400px at 50% 0%,#7a1e38,var(--bd) 50%,var(--bd2)) fixed,var(--bd2);color:var(--ink);font:17px/1.5 Heebo,Arial,sans-serif;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.top{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:16px}
+.top b{font:700 15px "Frank Ruhl Libre",serif;color:var(--gold2)}
+.top .t{flex:1;font:700 17px "Frank Ruhl Libre",serif;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dot{width:10px;height:10px;border-radius:50%;background:#888;flex:none}
+.dot.on{background:var(--ok)}
+.me{display:flex;align-items:center;gap:8px;font-size:15px}
+.av{font-size:26px;line-height:1}
+h1{font:900 30px/1.15 "Frank Ruhl Libre",serif;margin:6px 0 14px;text-wrap:balance}
+h2{font:700 22px/1.25 "Frank Ruhl Libre",serif;margin:0 0 12px;text-wrap:balance}
+p{margin:0 0 12px}
+.mute{color:var(--mute);font-size:15px}
+label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+input,select,textarea{width:100%;min-height:52px;padding:10px 14px;border-radius:14px;border:1px solid var(--line);background:#24050f;font-size:18px}
+textarea{min-height:110px;resize:vertical}
+.avs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.avs button{aspect-ratio:1;border-radius:12px;border:2px solid transparent;background:rgba(0,0,0,.25);font-size:26px;padding:0}
+.avs button.on{border-color:var(--gold2);background:rgba(243,210,122,.18)}
+.go{width:100%;min-height:60px;border:0;border-radius:18px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#3a1508;font:700 22px Heebo,sans-serif;margin-top:18px;box-shadow:0 4px 0 #8a6420}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #8a6420}
+.go:disabled{opacity:.5}
+.opts{display:grid;gap:12px}
+.op{min-height:76px;border-radius:18px;border:2px solid rgba(243,210,122,.25);font:700 21px/1.25 Heebo,sans-serif;display:flex;align-items:center;gap:12px;padding:12px 16px;text-align:start}
+.op i{font-style:normal;flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.25);color:var(--gold2);font-size:17px}
+.o0{background:#7a1f3d}.o1{background:#8a6418}.o2{background:#1f5f5b}.o3{background:#2b3a6b}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pp{min-height:64px;border-radius:16px;border:2px solid var(--line);background:rgba(0,0,0,.25);font:700 19px Heebo,sans-serif}
+.op.pick,.pp.pick{border-color:var(--gold2);box-shadow:0 0 0 3px rgba(243,210,122,.4)}
+.locked .op:not(.pick),.locked .pp:not(.pick){opacity:.35}
+.card{padding:18px;border-radius:18px;background:rgba(0,0,0,.25);border:1px solid var(--line);text-align:center}
+.big{font:900 46px/1.1 "Frank Ruhl Libre",serif;color:var(--gold2);margin:6px 0}
+.res{padding:22px;border-radius:20px;text-align:center;font:700 24px/1.3 Heebo,sans-serif;margin-bottom:14px}
+.res.ok{background:#14513f;border:2px solid var(--ok)}
+.res.no{background:#5a1a24;border:2px solid var(--bad)}
+.res.na{background:rgba(0,0,0,.25);border:2px solid var(--line)}
+.res small{display:block;font-size:16px;font-weight:400;color:var(--cream);margin-top:6px}
+.timer{font:700 15px Heebo,sans-serif;color:var(--gold2)}
+.ck{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--ink);margin:12px 0 0}
+.ck input{width:22px;height:22px;min-height:0}
+.err{color:var(--bad);font-size:15px;min-height:22px;margin-top:8px}
+.adm .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.sec{min-height:54px;border-radius:14px;border:1px solid var(--line);background:var(--bd3);font-weight:500}
+.pend{display:grid;gap:10px;margin-top:10px}
+.pend div{padding:12px;border-radius:12px;background:rgba(0,0,0,.25)}
+.pend .row{margin-top:8px}
+.wait{animation:pulse 1.8s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.wait{animation:none}}
+</style>
+</head>
+<body>
+<header class="top"><b>ב״ה</b><span class="t" id="title">משחק חנוכה משפחתי</span><span class="me" id="me"></span><span class="dot" id="dot" title="חיבור"></span></header>
+<main id="app"><p class="mute wait">מתחבר למשחק…</p></main>
+
+<script src="net.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const AVS=['🕎','🍩','🥔','🪙','⭐','🔥','🦁','🐻','🦊','🐼','🦉','🐬','🌻','🍀','🎈','🎨','🎸','⚽','🚀','👑','🧁','🍕','🦄','🐢'];
+const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let code=(NET.q.get('g')||ls.get('lb-code')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const key=NET.q.get('k')||'';
+let pid=ls.get('lb-pid');if(!pid){pid='p'+Math.random().toString(36).slice(2,10);ls.set('lb-pid',pid)}
+let prof=ls.get('lb-prof')||{name:'',av:AVS[Math.floor(Math.random()*AVS.length)],team:''};
+let S={teams:[],joined:false,v:null,adm:null,err:''},peer=null,conn=null,rt=null,tries=0,online=false;
+
+function send(o){if(conn&&conn.open){try{conn.send(o)}catch(e){}}}
+function setOnline(on){online=on;$('dot').classList.toggle('on',on)}
+function connect(){
+ if(!code){render();return}
+ if(!peer||peer.destroyed){
+  peer=new Peer(undefined,NET.opt);
+  peer.on('open',dial);
+  peer.on('error',e=>{if(e.type==='peer-unavailable'){S.err='המסך של המשחק עוד לא פתוח, או שהקוד שגוי. מנסה שוב…';render();retry()}else if(['network','server-error','socket-error','socket-closed','unavailable-id'].includes(e.type)){retry(true)}});
+  peer.on('disconnected',()=>{try{peer.reconnect()}catch(_){retry(true)}});
+ }else if(peer.open)dial();
+}
+function dial(){
+ try{conn&&conn.close()}catch(_){}
+ conn=peer.connect(NET.prefix+code,{reliable:true});
+ conn.on('open',()=>{tries=0;S.err='';setOnline(true);ls.set('lb-code',code);if(key)send({t:'admin',k:key});else if(prof.name)send({t:'hello',pid,...prof});else send({t:'peek'})});
+ conn.on('data',onData);
+ conn.on('close',()=>{setOnline(false);retry()});
+ conn.on('error',()=>{setOnline(false);retry()});
+}
+function retry(full){clearTimeout(rt);rt=setTimeout(()=>{if(full){try{peer.destroy()}catch(_){}peer=null}connect()},Math.min(8000,800*(++tries)))}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!online)connect()});
+
+function onData(d){
+ if(!d||typeof d!=='object')return;
+ if(d.t==='welcome'){S.teams=Array.isArray(d.teams)?d.teams.map(String):[];if(d.title)$('title').textContent=String(d.title);if(!prof.name||!S.joined)render()}
+ else if(d.t==='state'){S.v=d;S.joined=!!d.me;if(d.title)$('title').textContent=String(d.title);render()}
+ else if(d.t==='kicked'){S.joined=false;prof.name='';ls.set('lb-prof',prof);S.v=null;S.err='המנחה הוציא/ה אותך מהמשחק. אפשר להצטרף מחדש.';render()}
+ else if(d.t==='admin'){S.adm=d;if(d.title)$('title').textContent=String(d.title);render()}
+}
+
+/* timer shown on the phone */
+let tEnd=0,tH=null;
+function startT(left){clearInterval(tH);if(!(left>0)){tEnd=0;return}tEnd=Date.now()+left*1000;tH=setInterval(()=>{const e=$('tm');if(!e){clearInterval(tH);return}const s=Math.max(0,Math.ceil((tEnd-Date.now())/1000));e.textContent=s?`נשארו ${s} שניות`:'הזמן נגמר';if(!s)clearInterval(tH)},250)}
+
+function joinHtml(){
+ return `<h1>מצטרפים למשחק</h1>${code?'':`<label for="jc">קוד המשחק (מופיע על המסך)</label><input id="jc" maxlength="6" autocapitalize="characters" inputmode="latin" autocomplete="off">`}
+ <label for="jn">איך קוראים לך?</label><input id="jn" maxlength="18" value="${esc(prof.name)}" autocomplete="nickname">
+ <label>בחרו דמות</label><div class="avs" id="avs">${AVS.map(a=>`<button type="button" class="${a===prof.av?'on':''}" data-av="${a}" aria-label="דמות ${a}">${a}</button>`).join('')}</div>
+ ${S.teams.length?`<label for="jt">מאיזו משפחה?</label><select id="jt"><option value="">בלי קבוצה</option>${S.teams.map(t=>`<option${t===prof.team?' selected':''}>${esc(t)}</option>`).join('')}</select>`:''}
+ <p class="mute" style="margin-top:12px">אפשר לשחק לבד או בזוג על טלפון אחד. משחקים בזוג? כתבו את שני השמות.</p>
+ <button class="go" id="jgo" type="button">נכנסים!</button><div class="err" id="jerr">${esc(S.err)}</div>`;
+}
+
+function qHtml(v){
+ const q=v.q,locked=v.my!=null,head=`<div class="mute">שאלה ${q.n} מתוך ${q.of}${q.gold?' · שאלת זהב':''} · <span class="timer" id="tm"></span></div>`;
+ if(v.rev)return revHtml(v);
+ if(q.type==='mc'||q.type==='quote'){
+  return `${head}<h2>${q.type==='quote'?'מי אמר: ״'+esc(q.q)+'״':esc(q.q)}</h2><div class="opts${locked?' locked':''}">${q.opts.map((o,i)=>o?`<button type="button" class="op o${i%4}${v.my===i?' pick':''}" data-a="${i}" ${locked?'disabled':''}><i>${'אבגד'[i]}</i>${esc(o)}</button>`:'').join('')}</div>${locked?'<p class="mute" style="margin-top:14px">התשובה נקלטה. מחכים לכולם…</p>':''}`;
+ }
+ if(q.type==='vote'||q.type==='couple'){
+  const intro=q.type==='couple'?'<p class="mute">מי מביניכם? כל אחד עונה לבד, בלי להציץ!</p>':'<p class="mute">ההצבעה אנונימית.</p>';
+  return `${head}<h2>${esc(q.q)}</h2>${intro}<div class="grid2${locked?' locked':''}">${q.opts.map(o=>`<button type="button" class="pp${v.my===o?' pick':''}" data-a="${esc(o)}" ${locked?'disabled':''}>${esc(o)}</button>`).join('')}</div>${locked?'<p class="mute" style="margin-top:14px">ההצבעה נקלטה.</p>':''}`;
+ }
+ if(q.type==='open'){
+  return `${head}<h2>${esc(q.q)}</h2>${locked?`<div class="card"><p class="mute">הניחוש שלך</p><p class="big" style="font-size:28px">${esc(v.my)}</p><p class="mute">מחכים שאבא ואמא יגלו…</p></div>`:`<label for="og">הניחוש שלך</label><input id="og" maxlength="80"><button class="go" id="ogo" type="button">שליחה</button>`}`;
+ }
+ if(q.type==='heart'){
+  return `<div class="mute">פתק מהלב</div><h2>${esc(q.q)}</h2><label for="hn">מה תרצו לכתוב?</label><textarea id="hn" maxlength="220"></textarea><label class="ck"><input type="checkbox" id="ha" checked> לשלוח בלי שם</label><button class="go" id="hgo" type="button">שליחה לחנוכייה</button>${v.sent?`<p class="mute" style="margin-top:12px">שלחת ${v.sent} ${v.sent>1?'פתקים':'פתק'}. אפשר לשלוח עוד. הפתקים יופיעו אחרי אישור המנחה.</p>`:''}`;
+ }
+ return '';
+}
+function revHtml(v){return revCore(v)+(v.me&&v.q.type!=='vote'?`<p class="mute" style="text-align:center">יש לך ${v.me.score} נקודות · מקום ${v.me.rank||'–'}</p>`:'')}
+function revCore(v){
+ const q=v.q,r=v.res;
+ if(q.type==='mc'||q.type==='quote'){
+  if(v.my==null)return `<div class="res na">לא הספקת לענות<small>התשובה הנכונה: ${esc(v.correct)}</small></div>`;
+  return r&&r.ok?`<div class="res ok">נכון! +${r.pts}<small>${esc(v.correct)}</small></div>`:`<div class="res no">לא הפעם<small>התשובה הנכונה: ${esc(v.correct)}</small></div>`;
+ }
+ if(q.type==='open')return r&&r.ok?`<div class="res ok">ניחשת נכון! +${r.pts}</div>`:`<div class="res na">התשובה מוצגת על המסך${v.correct?`<small>${esc(v.correct)}</small>`:''}</div>`;
+ if(q.type==='couple')return v.match?`<div class="res ok">התאמה! נקודה זוגית למשפחה</div>`:`<div class="res na">הפעם לא הייתה התאמה</div>`;
+ if(q.type==='vote')return `<div class="res na">התוצאות על המסך</div>`;
+ return '';
+}
+
+function playerHtml(){
+ const v=S.v;if(!v)return '<p class="mute wait">מתחבר…</p>';
+ const me=v.me;
+ if(v.phase==='lobby')return `<div class="card"><div class="av" style="font-size:64px">${esc(me.av)}</div><h1>${esc(me.name)}, נכנסת!</h1><p class="mute wait">מחכים שהמשחק יתחיל. שימו עין על המסך.</p></div><button class="sec" id="chg" type="button" style="width:100%;margin-top:16px">שינוי שם או דמות</button>`;
+ if(v.phase==='intro')return `<div class="card"><p class="mute">הסבב הבא</p><h1>${esc(v.round)}</h1><p class="mute wait">מסתכלים על המסך…</p></div>`;
+ if(v.phase==='q'&&v.q)return qHtml(v);
+ if(v.phase==='board')return `<div class="card"><p class="mute">המקום שלך</p><p class="big">${me.rank||'–'}</p><p>${me.score} נקודות</p></div>`;
+ if(v.phase==='wall')return `<div class="card"><h1>הלב של המשפחה</h1><p class="mute">הפתקים עולים לחנוכייה על המסך.</p></div>`;
+ if(v.phase==='awards'&&v.aw){
+  const a=v.aw;
+  if(a.vote){const locked=a.my!=null;return `<div class="mute">טקס הפרסים · הצבעה</div><h2>מי מגיע לו הפרס ״${esc(a.t)}״?</h2><div class="grid2${locked?' locked':''}">${a.opts.map(o=>`<button type="button" class="pp${a.my===o?' pick':''}" data-aw="${esc(o)}" ${locked?'disabled':''}>${esc(o)}</button>`).join('')}</div>${locked?'<p class="mute" style="margin-top:14px">ההצבעה נקלטה. מחכים למעטפה…</p>':''}`}
+  return `<div class="card"><p class="mute">טקס הפרסים</p><h1>${esc(a.t)}</h1>${a.rev?`<p class="big" style="font-size:34px">${esc((a.win||[]).join(' ו')||'—')}</p>`:'<p class="mute wait">פותחים מעטפה…</p>'}</div>`;
+ }
+ if(v.phase==='end')return `<div class="card"><h1>תודה ששיחקת!</h1><p class="big">${me.score}</p><p class="mute">נקודות · מקום ${me.rank||'–'}</p><p>חג אורים שמח</p></div>`;
+ return '<p class="mute">מחכים…</p>';
+}
+
+function adminHtml(){
+ const a=S.adm;if(!a)return '<p class="mute wait">מתחבר כמנחה…</p>';
+ if(!a.ok)return '<div class="card"><h1>קישור המנחה לא תקין</h1><p class="mute">פתחו מחדש את קוד ה־QR מתוך ההגדרות במסך.</p></div>';
+ return `<div class="adm"><div class="mute">שליטת מנחה</div><h2>${esc(a.where)}</h2>${a.answered!=null?`<p class="mute">ענו ${a.answered} מתוך ${a.online}</p>`:''}
+ ${a.pri?`<button class="go" type="button" data-c="next">${esc(a.pri)}</button>`:''}
+ <div class="row"><button class="sec" type="button" data-c="back">הקודם</button>${a.inQ?'<button class="sec" type="button" data-c="skip">דילוג</button>':''}${a.timer?`<button class="sec" type="button" data-c="timer">${esc(a.timer)}</button>`:''}<button class="sec" type="button" data-c="talk">שיחה משפחתית</button><button class="sec" type="button" data-c="board">טבלה</button></div>
+ ${a.pickOpts?`<label for="apick">בחירת הזוכה ב״${esc(a.pickFor)}״</label><select id="apick"><option value="">לפי ההצבעה</option>${a.pickOpts.map(o=>`<option${o===a.picked?' selected':''}>${esc(o)}</option>`).join('')}</select>`:''}
+ ${a.pending&&a.pending.length?`<h2 style="margin-top:18px">פתקים לאישור (${a.pending.length})</h2><div class="pend">${a.pending.map(n=>`<div>${esc(n.t)}${n.w?` <span class="mute">(${esc(n.w)})</span>`:''}<div class="row"><button class="sec" type="button" data-c="approve" data-id="${esc(n.id)}">הצגה על המסך</button><button class="sec" type="button" data-c="discard" data-id="${esc(n.id)}">הסתרה</button></div></div>`).join('')}</div>`:''}</div>`;
+}
+
+let lastQ='';
+function render(){
+ const A=$('app');
+ if($('jn'))prof.name=$('jn').value;if($('jt'))prof.team=$('jt').value;if($('jc')&&$('jc').value)code=$('jc').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+ $('me').innerHTML=S.joined&&S.v&&S.v.me?`<span class="av">${esc(S.v.me.av)}</span>${S.v.me.score} נק׳`:'';
+ if(key){A.innerHTML=adminHtml();return}
+ if(!code||!S.joined||!S.v){A.innerHTML=joinHtml();return}
+ const qid=S.v.q?S.v.q.id+S.v.phase:'',keep={},fid=document.activeElement&&document.activeElement.id;
+ if(qid&&qid===lastQ)['hn','og','ha'].forEach(id=>{const e=$(id);if(e)keep[id]=e.type==='checkbox'?e.checked:e.value});
+ lastQ=qid;
+ A.innerHTML=playerHtml();
+ for(const[id,v]of Object.entries(keep)){const e=$(id);if(e){if(e.type==='checkbox')e.checked=v;else e.value=v}}
+ if(fid&&keep[fid]!==undefined&&$(fid)){const e=$(fid);e.focus();try{e.setSelectionRange(e.value.length,e.value.length)}catch(_){}}
+ if(S.v.phase==='q'&&S.v.q&&!S.v.rev)startT(S.v.q.left);
+}
+
+document.addEventListener('click',e=>{
+ const av=e.target.closest('[data-av]');if(av){prof.av=av.dataset.av;document.querySelectorAll('#avs button').forEach(b=>b.classList.toggle('on',b===av));return}
+ const t=e.target.closest('button');if(!t)return;
+ if(t.id==='jgo'){
+  const n=$('jn').value.trim();if($('jc'))code=$('jc').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!code){$('jerr').textContent='צריך את קוד המשחק מהמסך.';return}
+  if(!n){$('jerr').textContent='כתבו שם.';return}
+  prof.name=n;prof.team=$('jt')?$('jt').value:'';ls.set('lb-prof',prof);
+  if(online)send({t:'hello',pid,...prof});else{S.err='מתחבר…';connect()}
+  return;
+ }
+ if(t.id==='chg'){S.joined=false;render();return}
+ if(t.dataset.a!==undefined&&S.v&&S.v.q){const q=S.v.q;const v=(q.type==='mc'||q.type==='quote')?+t.dataset.a:t.dataset.a;S.v.my=v;send({t:'ans',pid,qid:q.id,v});render();if(navigator.vibrate)try{navigator.vibrate(30)}catch(_){}return}
+ if(t.id==='ogo'){const g=$('og').value.trim();if(!g)return;const q=S.v.q;S.v.my=g;send({t:'ans',pid,qid:q.id,v:g});render();return}
+ if(t.id==='hgo'){const x=$('hn').value.trim();if(!x)return;send({t:'note',pid,qid:S.v.q.id,text:x,anon:$('ha').checked});S.v.sent=(S.v.sent||0)+1;$('hn').value='';render();return}
+ if(t.dataset.aw!==undefined){S.v.aw.my=t.dataset.aw;send({t:'awvote',pid,v:t.dataset.aw});render();return}
+ if(t.dataset.c){send({t:'cmd',k:key,c:t.dataset.c,id:t.dataset.id||''});return}
+});
+document.addEventListener('change',e=>{if(e.target.id==='apick')send({t:'cmd',k:key,c:'pick',v:e.target.value})});
+render();connect();
+}
+</script>
+</body>
+</html>
