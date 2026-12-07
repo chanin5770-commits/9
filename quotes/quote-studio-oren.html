@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>הצעת מחיר – סטודיו אורן, שדה יואב</title>
+<link rel="stylesheet" href="../src/fonts.css">
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Heebo', Arial, sans-serif; color: #1d1d1f; background: #fff; }
+  .page { width: 210mm; min-height: 297mm; padding: 14mm 16mm 12mm; display: flex; flex-direction: column; }
+  header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #d71920; padding-bottom: 6mm; }
+  header img { width: 62mm; }
+  .from { font-size: 11pt; line-height: 1.6; }
+  .from b { font-size: 15pt; display: block; }
+  h1 { font-size: 26pt; margin: 9mm 0 2mm; color: #d71920; font-weight: 800; }
+  .to { font-size: 12.5pt; margin-bottom: 7mm; }
+  .to span { color: #666; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5pt; }
+  thead th { background: #1f3f9e; color: #fff; padding: 3mm 3mm; text-align: right; font-weight: 700; }
+  thead th:first-child { width: 10mm; text-align: center; }
+  thead th:last-child { width: 32mm; text-align: left; }
+  tbody td { padding: 2.8mm 3mm; border-bottom: 1px solid #e3e3e8; vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #f6f7fb; }
+  td.n { text-align: center; color: #888; }
+  td.p { text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; direction: ltr; }
+  td small { color: #666; }
+  .total { margin-top: 5mm; display: flex; justify-content: space-between; align-items: center;
+           background: #d71920; color: #fff; padding: 4mm 6mm; border-radius: 2mm; font-size: 15pt; font-weight: 800; }
+  .total .p { direction: ltr; font-size: 19pt; }
+  .notes { margin-top: 8mm; font-size: 10.5pt; color: #444; line-height: 1.7; }
+  .notes h3 { margin: 0 0 1mm; font-size: 11.5pt; color: #1d1d1f; }
+  .notes ul { margin: 0; padding-right: 5mm; }
+  .sign { margin-top: auto; display: flex; justify-content: space-between; font-size: 11pt; padding-top: 14mm; }
+  .sign div { width: 45%; border-top: 1px solid #999; padding-top: 2mm; text-align: center; color: #555; }
+  .stripe { height: 2.5mm; margin-top: 6mm; background: linear-gradient(90deg,#d71920 0 33%,#f5c400 33% 66%,#1f3f9e 66%); border-radius: 1mm; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="from"><b>יוסף – חשמלי</b>עבודות חשמל ותאורה</div>
+    <img src="logo.jpg" alt="חשמלי">
+  </header>
+
+  <h1>הצעת מחיר</h1>
+  <div class="to"><span>לכבוד:</span> <b>סטודיו אורן – שדה יואב</b></div>
+
+  <table>
+    <thead><tr><th>#</th><th>תיאור העבודה</th><th>מחיר</th></tr></thead>
+    <tbody>
+      <tr><td class="n">1</td><td>התקנה</td><td class="p">₪1,600</td></tr>
+      <tr><td class="n">2</td><td>ביטול ופירוק נקודות חשמל</td><td class="p">₪200</td></tr>
+      <tr><td class="n">3</td><td>שלישיית שקעים למטבחון</td><td class="p">₪200</td></tr>
+      <tr><td class="n">4</td><td>הזזת שישיית שקעים משמאל ללוח החשמל לטובת מערכת ההגברה</td><td class="p">₪200</td></tr>
+      <tr><td class="n">5</td><td>הכנת נקודת מאור + מפסק מעל הלוגו <small>(ללא אספקת גוף תאורה)</small></td><td class="p">₪450</td></tr>
+      <tr><td class="n">6</td><td>פרוזדור כניסה – התקנת 2 גופי תאורה סטנדרטיים <small>(כולל אספקה)</small></td><td class="p">₪350</td></tr>
+      <tr><td class="n">7</td><td>2 פרוז'קטורים ברחבה <small>(כולל אספקת הפרוז'קטורים)</small></td><td class="p">₪600</td></tr>
+      <tr><td class="n">8</td><td>הכנה ל-2 נקודות רמקול – כבל דו-גידי 1.5 מ"מ</td><td class="p">₪500</td></tr>
+      <tr><td class="n">9</td><td>תאורה לשלט חוץ <small>(2 פרוז'קטורים קטנים)</small></td><td class="p">₪350</td></tr>
+      <tr><td class="n">10</td><td>סידור כבל מחסום בתעלה לבנה 30/25</td><td class="p">₪150</td></tr>
+      <tr><td class="n">11</td><td>לד ושנאים</td><td class="p">₪2,900</td></tr>
+    </tbody>
+  </table>
+
+  <div class="total"><span>סה"כ לתשלום</span><span class="p">₪7,500</span></div>
+
+  <div class="notes">
+    <h3>הערות</h3>
+    <ul>
+      <li>העבודה תבוצע לפי תקן ובהתאם לחוק החשמל.</li>
+      <li>עבודות או חומרים שאינם מפורטים בהצעה זו יתומחרו בנפרד.</li>
+    </ul>
+  </div>
+
+  <div class="sign">
+    <div>חתימת הלקוח</div>
+    <div>יוסף – חשמלי</div>
+  </div>
+  <div class="stripe"></div>
+</div>
+</body>
+</html>
