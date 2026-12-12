@@ -4,7 +4,7 @@
   'use strict';
   const CL = (G.CL = G.CL || {});
   const TZ = 'Asia/Jerusalem';
-  CL.VERSION = '1.0.0';
+  CL.VERSION = '1.1.0';
 
   /* ---------------- Dates (all records keyed by 'YYYY-MM-DD' in Israel time) ---------------- */
   const pad = (n) => String(n).padStart(2, '0');
@@ -229,15 +229,17 @@
   };
   const WINDOW = 6 * 60; // fire up to 6h late (e.g. device was asleep), never older
   /** Compute notifications that are due now and not sent yet. */
-  CL.computeDue = async function (when) {
-    const s = await CL.getSettings();
+  CL.computeDue = async function (when, opts) {
+    opts = opts || {};
+    const s = opts.settings || await CL.getSettings();
     const n = s.notify;
     if (!n.enabled) return [];
     const now = CL.nowIL(when);
     if (inQuiet(n, now.minutes)) return [];
     if (n.muteShabbat && CL.isRestDay(now.date)) return [];
-    const days = await CL.db.all('workdays');
-    const sentList = await CL.db.all('notifications');
+    const days = opts.days || await CL.db.all('workdays');
+    const sentList = opts.sent || await CL.db.all('notifications');
+    const win = opts.windowMin != null ? opts.windowMin : WINDOW;
     const sent = new Set(sentList.map((x) => x.dedupeKey));
     const out = [];
     const name = (w) => (n.hideNames ? 'הגננת' : w.teacherName || 'הגננת');
@@ -245,7 +247,7 @@
     // slot due on date `d` at time `t` (HH:MM) -> true when passed but not too long ago
     const due = (d, t) => {
       const ago = CL.diffDays(now.date, d) * 1440 + now.minutes - CL.toMin(t);
-      return ago >= 0 && ago <= WINDOW;
+      return ago >= 0 && ago <= win;
     };
     const push = (o) => { if (!sent.has(o.dedupeKey)) { sent.add(o.dedupeKey); out.push(o); } };
 
@@ -256,7 +258,7 @@
       }
       if (w.snoozeUntil && (w.workStatus === 'planned' || CL.isMissing(w))) {
         const t = (when ? when.getTime() : Date.now()) - w.snoozeUntil;
-        if (t >= 0 && t <= WINDOW * 60000) {
+        if (t >= 0 && t <= win * 60000) {
           push({ type: CL.isMissing(w) ? 'missing' : 'fill', workdayId: w.id, dedupeKey: `snooze:${w.id}:${w.snoozeUntil}`,
             title: CL.isMissing(w) ? `תזכורת: ${name(w)} עדיין לא דיווחה עלייך` : 'תזכורת: לעדכן את יום העבודה',
             body: `יום ההחלפה${gan(w) ? ' בגן ' + gan(w) : ''} בתאריך ${CL.fmtGShort(w.date)}.` });
@@ -296,6 +298,33 @@
         body: `החודש עבדת ${mo.length} ימים (${CL.fmtHours(mins)} שעות). ${mo.filter((w) => w.reportStatus === 'reported').length} דווחו, ${mo.filter(CL.isMissing).length} עדיין פתוחים.` });
     }
     return out;
+  };
+
+  /** Epoch ms of an Israel wall-clock date+time (DST-safe). */
+  CL.ilToEpoch = function (date, hhmm) {
+    const { y, m, d } = CL.parse(date); const tm = CL.toMin(hhmm);
+    let g = Date.UTC(y, m - 1, d, Math.floor(tm / 60), tm % 60);
+    for (let i = 0; i < 3; i++) { const n = CL.nowIL(new Date(g)); g -= (CL.diffDays(n.date, date) * 1440 + n.minutes - tm) * 60000; }
+    return g;
+  };
+  /** Exact future moments (epoch ms) at which a reminder will be due – sent to the push server.
+      Only times are shared: no names, phones or dates of work. */
+  CL.upcomingTimes = async function (days, horizonDays) {
+    const settings = await CL.getSettings();
+    if (!settings.notify.enabled) return [];
+    const wd = await CL.db.all('workdays'); const sent = await CL.db.all('notifications');
+    const n = settings.notify; const now = Date.now(); const today = CL.todayStr();
+    const slots = [...new Set([n.fillTime, n.missing1, n.missing2, n.nextDay, n.followUpTime, n.weeklyTime, n.monthlyTime].filter(Boolean))];
+    const cand = new Set();
+    for (let i = 0; i <= (horizonDays || 14); i++) { const d = CL.addDays(today, i); for (const t of slots) cand.add(CL.ilToEpoch(d, t)); }
+    for (const w of wd) if (w.snoozeUntil) cand.add(w.snoozeUntil);
+    const out = [];
+    for (const t of [...cand].sort()) {
+      if (t <= now) continue;
+      const due = await CL.computeDue(new Date(t + 30000), { settings, days: wd, sent, windowMin: 2 });
+      if (due.length) out.push(t + 30000);
+    }
+    return out.slice(0, 200);
   };
 
   /** Show due notifications via the service worker registration and log them. */

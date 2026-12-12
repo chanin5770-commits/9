@@ -1,5 +1,5 @@
 /* ChaniLi service worker: offline cache, background reminders, notification actions, push. */
-const CACHE = 'chanili-v1.0.0';
+const CACHE = 'chanili-v1.1.0';
 const ASSETS = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/vendor/hebcal.min.js', 'js/core.js', 'js/ui.js', 'js/app.js', 'js/export.js',

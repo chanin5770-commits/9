@@ -78,7 +78,7 @@
   let afterRender = null;
   const go = (h) => { if (location.hash === '#' + h) route(); else location.hash = h; };
   window.addEventListener('hashchange', route);
-  const refresh = async () => { await load(); await route(); };
+  const refresh = async () => { await load(); await route(); syncPush(); };
 
   /* ================= HOME ================= */
   routes.home = async () => {
@@ -351,7 +351,7 @@
     requestPersist();
     S.draft = null;
     await load();
-    toast('יום העבודה נשמר ♡', 'ok');
+    toast('יום העבודה נשמר ♡', 'ok'); syncPush();
     C.anchor = rec.date;
     history.length > 1 && !w.isNew ? history.back() : go('calendar');
   }
@@ -711,6 +711,15 @@
       ${sw('notify.muteShabbat', n.muteShabbat, 'ללא התראות בשבתות ובחגים')}
       ${sw('notify.hideNames', n.hideNames, 'הסתרת שמות גננות במסך הנעילה')}</div>
 
+    <div class="card" id="push-card"><h2>${I('bell')} שרת התראות (תזכורות מדויקות גם כשהאפליקציה סגורה)</h2>
+      ${s.push && s.push.deviceId ? `<p><span class="badge b-ok">מחובר</span> ${s.push.lastSync ? `<span class="muted">סנכרון אחרון: ${new Date(s.push.lastSync).toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem', dateStyle: 'short', timeStyle: 'short' })} · ${s.push.scheduled || 0} תזכורות מתוזמנות</span>` : ''}</p>
+        <p class="hint">לשרת נשלחים רק מועדי התזכורות. שמות, טלפונים ותמונות נשארים בטלפון בלבד.</p>
+        <div class="row"><button type="button" class="btn grow" data-act="pushsync">${I('refresh')}סנכרון עכשיו</button><button type="button" class="btn ghost" data-act="pushoff">ניתוק</button></div>`
+      : `<p class="muted">אופציונלי. בלי שרת, התזכורות עובדות כשהאפליקציה פתוחה ובבדיקות רקע של הטלפון.</p>
+        <label class="f"><span>כתובת השרת</span><input type="url" id="push-url" dir="ltr" placeholder="https://xxxx.supabase.co/functions/v1/chanili-push" value="${E((s.push && s.push.url) || '')}"></label>
+        <label class="f"><span>קוד צימוד</span><input type="text" id="push-code" dir="ltr" autocomplete="off"></label>
+        <button type="button" class="btn primary block" data-act="pushon">${I('bell')}חיבור הטלפון לשרת</button>`}</div>
+
     <div class="card"><h2>${I('wa')} נוסחי הודעות וואטסאפ</h2><p class="hint">אפשר להשתמש ב־[שם הגננת], [תאריך] ו־[תאריכים].</p>
       <label class="f"><span>תזכורת לדיווח</span><textarea data-set="waReminder">${E(s.waReminder)}</textarea></label>
       <label class="f"><span>בקשת צילום מסך (כשכבר דיווחה)</span><textarea data-set="waScreenshot">${E(s.waScreenshot)}</textarea></label>
@@ -736,7 +745,7 @@
         const tags = await S.reg.periodicSync.getTags();
         out.periodic = tags.includes('chanili-reminders') ? '<span class="badge b-ok">פעילות</span>' : '<span class="badge b-warn">יופעלו אחרי התקנה והרשאה</span>';
       }
-      if (S.reg && S.reg.pushManager) { const sub = await S.reg.pushManager.getSubscription(); if (sub) out.push = '<span class="badge b-ok">רשום</span>'; }
+      if (S.reg && S.reg.pushManager) { const sub = await S.reg.pushManager.getSubscription(); if (sub && S.settings.push && S.settings.push.deviceId) out.push = '<span class="badge b-ok">רשום ופעיל</span>'; }
     } catch (e) { /* ignore */ }
     return out;
   }
@@ -783,6 +792,63 @@
       return;
     }
     await CL.db.put('notifications', rec); await load(); badges();
+  }
+  /* ---------------- Push server (optional) ---------------- */
+  const b64u = (s) => { const p = '='.repeat((4 - (s.length % 4)) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); };
+  async function pushCall(url, action, body) {
+    const r = await fetch(`${url}?action=${action}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body || {}) });
+    let j = {}; try { j = await r.json(); } catch (e) { /* ignore */ }
+    if (!r.ok) { const er = new Error(j.error || 'http'); er.status = r.status; throw er; }
+    return j;
+  }
+  async function pushConnect() {
+    const url = ($('#push-url').value || '').trim().replace(/\/+$/, ''); const code = ($('#push-code').value || '').trim();
+    if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/functions\/v1\/[a-z0-9-]+$/i.test(url)) return toast('כתובת השרת לא תקינה', 'err');
+    if (!code) return toast('נא להזין קוד צימוד', 'err');
+    if (!window.Notification || Notification.permission !== 'granted') { await enableNotifications(); if (Notification.permission !== 'granted') return; }
+    if (!S.reg || !S.reg.pushManager) return toast('הדפדפן הזה לא תומך ב־Push', 'err');
+    try {
+      const { vapidPublicKey } = await pushCall(url, 'config');
+      let sub = await S.reg.pushManager.getSubscription();
+      if (sub) await sub.unsubscribe();
+      sub = await S.reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(vapidPublicKey) });
+      const r = await pushCall(url, 'register', { code, subscription: sub.toJSON() });
+      S.settings.push = { url, deviceId: r.deviceId, secret: r.secret };
+      await CL.saveSettings(S.settings);
+      await syncPush(true);
+      toast('הטלפון מחובר לשרת ההתראות ♡', 'ok');
+    } catch (e) {
+      console.error(e);
+      toast(e.status === 403 ? 'קוד הצימוד שגוי' : e.message === 'too_many_devices' ? 'כבר מחוברים יותר מדי מכשירים לשרת' : 'החיבור לשרת נכשל. בדקי את הכתובת והאינטרנט.', 'err');
+    }
+    route();
+  }
+  let syncT = null;
+  /** Send upcoming reminder times (only times!) to the push server. */
+  async function syncPush(now) {
+    clearTimeout(syncT);
+    const run = async () => {
+      const p = (await CL.getSettings()).push;
+      if (!p || !p.deviceId || !navigator.onLine) return;
+      try {
+        const times = await CL.upcomingTimes(null, 14);
+        const sub = S.reg && S.reg.pushManager ? await S.reg.pushManager.getSubscription() : null;
+        const r = await pushCall(p.url, 'sync', { deviceId: p.deviceId, secret: p.secret, times, subscription: sub ? sub.toJSON() : undefined });
+        const st = await CL.getSettings(); st.push = { ...p, lastSync: Date.now(), scheduled: r.scheduled }; await CL.saveSettings(st);
+      } catch (e) {
+        console.warn('push sync', e);
+        if (e.status === 401) { const st = await CL.getSettings(); st.push = { url: p.url }; await CL.saveSettings(st); toast('החיבור לשרת ההתראות פג. אפשר להתחבר מחדש בהגדרות.', 'err'); }
+      }
+    };
+    if (now) return run();
+    syncT = setTimeout(run, 1500);
+  }
+  async function pushDisconnect() {
+    if (!(await ask('ניתוק משרת ההתראות', 'התזכורות ימשיכו לעבוד כשהאפליקציה פתוחה ובבדיקות רקע.', 'ניתוק', true))) return;
+    const p = S.settings.push;
+    try { await pushCall(p.url, 'unregister', { deviceId: p.deviceId, secret: p.secret }); } catch (e) { /* server may be gone */ }
+    try { const sub = await S.reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) { /* ignore */ }
+    S.settings.push = { url: p.url }; await CL.saveSettings(S.settings); toast('נותק', 'ok'); route();
   }
   function requestPersist() { try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { /* ignore */ } }
 
@@ -837,7 +903,7 @@
         if (!(await ask('מחיקת יום עבודה', `למחוק את יום העבודה מתאריך ${CL.fmtG(S.draft.date)}${n ? ` יחד עם ${n} צילומי מסך` : ''}? לא ניתן לבטל.`, 'מחיקה', true))) return;
         for (const at of attsOf(S.draft.id)) await CL.db.del('attachments', at.id);
         await CL.db.del('workdays', S.draft.id); await cancelReminders(S.draft.id);
-        await load(); toast('הרשומה נמחקה', 'ok'); return go('calendar');
+        await load(); toast('הרשומה נמחקה', 'ok'); syncPush(); return go('calendar');
       }
       // missing
       case 'markrep': {
@@ -904,6 +970,9 @@
       case 'payview': { const at = S.atts.find((x) => x.id === id); return UI.viewer(fullUrl(at), 'תלוש שכר'); }
       // settings
       case 'perm': return enableNotifications();
+      case 'pushon': return pushConnect();
+      case 'pushoff': return pushDisconnect();
+      case 'pushsync': await syncPush(true); toast('סונכרן ♡', 'ok'); return route();
       case 'testnote': return testNotification();
       case 'backup': {
         try { const b = await EXP.backup(); await UI.shareOrSave(b, `ChaniLi-גיבוי-${T()}.json`); } catch (er) { console.error(er); toast('יצירת הגיבוי נכשלה', 'err'); }
@@ -933,7 +1002,7 @@
     if (t.dataset.set) {
       const val = t.type === 'checkbox' ? t.checked : t.value;
       if (t.type === 'time' && !val) return;
-      await setSetting(t.dataset.set, val); toast('נשמר ♡', 'ok');
+      await setSetting(t.dataset.set, val); toast('נשמר ♡', 'ok'); if (t.dataset.set.startsWith('notify')) syncPush();
       if (t.dataset.set === 'salary.enabled' || t.type === 'checkbox') route();
       return;
     }
@@ -966,7 +1035,7 @@
   window.addEventListener('appinstalled', () => { S.installEvt = null; registerBackground(); });
   const net = () => { $('#offline').hidden = navigator.onLine; };
   window.addEventListener('online', net); window.addEventListener('offline', net);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { load().then(() => route()); checkReminders(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { load().then(() => route()); checkReminders(); syncPush(); } });
 
   (async function boot() {
     UI.paintIcons(document);
@@ -993,6 +1062,7 @@
       } catch (e) { console.warn('SW', e); }
     }
     checkReminders();
+    syncPush();
     setInterval(checkReminders, 60 * 1000);
   })();
 })();

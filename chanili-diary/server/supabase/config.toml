@@ -1,0 +1,2 @@
+[functions.chanili-push]
+verify_jwt = false   # the function does its own auth (pairing code, device secret, cron secret)
