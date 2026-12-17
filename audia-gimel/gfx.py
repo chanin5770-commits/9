@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps, ImageEnhance
 
 W, H, FPS = (1080, 1920, 30) if os.environ.get('VERT') == '1' else (1920, 1080, 30)
 S = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-MEDIA = S + '/media'
+MEDIA = os.environ.get('CLIP_MEDIA', S + '/media')
 FONTS = S + '/fonts'
 CACHE = S + '/cache'
 os.makedirs(CACHE, exist_ok=True)
@@ -245,6 +245,8 @@ class Confetti:
             cv2.fillConvexPoly(img, pts.astype(np.int32), c, lineType=cv2.LINE_8)
 
 # ---------------------------------------------------------------- text
+HL_AUTO = os.environ.get('CLIP_HL', 'ג')
+
 def _font(path, size, wght=None):
     f = ImageFont.truetype(path, size)
     if wght is not None:
@@ -261,7 +263,20 @@ def _visual(text):
 
 def text_masks(text, path, size, stroke, wght=None, hl_chars='ג', pad=None):
     f = _font(path, size, wght)
-    vis = _visual(text)
+    # explicit highlight markup: {X} marks highlighted letters (BRACES mode); else auto by hl_chars
+    chars, flags = [], []
+    if '{' in text:
+        on = False
+        for ch in text:
+            if ch == '{': on = True; continue
+            if ch == '}': on = False; continue
+            chars.append(ch); flags.append(on and bool(hl_chars))
+    else:
+        for ch in text:
+            chars.append(ch); flags.append(ch in hl_chars)
+    for i in range(1, len(chars)):
+        if chars[i] == '׳' and flags[i - 1]: flags[i] = True
+    vis = ''.join(chars)[::-1]; vflags = flags[::-1]
     adv = [f.getlength(ch) for ch in vis]
     asc, desc = f.getmetrics()
     pad = pad if pad is not None else stroke + 60
@@ -273,7 +288,7 @@ def text_masks(text, path, size, stroke, wght=None, hl_chars='ג', pad=None):
         df.text((x, base), ch, font=f, fill=255, anchor='ls')
         ds.text((x, base), ch, font=f, fill=255, anchor='ls', stroke_width=stroke, stroke_fill=255)
         # highlight ג and a geresh that follows it logically (geresh is visually left of ג => previous in vis)
-        is_hl = ch in hl_chars or (ch == '׳' and i + 1 < len(vis) and vis[i + 1] in hl_chars)
+        is_hl = vflags[i]
         if is_hl:
             dh.text((x, base), ch, font=f, fill=255, anchor='ls', stroke_width=stroke, stroke_fill=255)
         x += adv[i]
@@ -283,7 +298,7 @@ def text_sprite(text, size=120, path=F_TITLE, style='gold', stroke=None, glow=No
                 plaque=False, shadow=True):
     stroke = stroke if stroke is not None else max(3, size // 18)
     glow = glow if glow is not None else size // 6
-    fill, strk, hlm = text_masks(text, path, size, stroke, wght, 'ג' if hl else '', pad=stroke + int(glow * 3.2) + 10)
+    fill, strk, hlm = text_masks(text, path, size, stroke, wght, HL_AUTO if hl else '', pad=stroke + int(glow * 3.2) + 10)
     h, w = fill.shape
     if style == 'gold':
         grad = vgrad(h, w, [(0, GOLD_L), (0.42, C('ffe08a')), (0.55, GOLD), (1, GOLD_D)])

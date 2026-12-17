@@ -13,3 +13,5 @@ python3 clip.py chunk 0 6418 out.mp4  # render a range of frames
 ```
 
 Portrait story version (1080×1920): `VERT=1 python3 clip.py chunk ...`
+
+`clip_dh.py`: the joint clip for איילה (מלכת האות ד׳) and מלכי (מלכת האות ה׳). Run: `CLIP_MEDIA=<photos folder> CLIP_HL="#" python3 clip_dh.py ...`. Letters to highlight in pink are marked with braces, e.g. `{ה}רבי`.
