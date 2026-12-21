@@ -35,9 +35,9 @@ SECTIONS = [
        cards=[111,18,116,52,102,114,103,109,(110,112),34,(37,48),(42,100),44,47,49,63,45,46,
               (38,41),(61,64),39,(40,43),62,(95,60),(66,118),50,101,94,90]),
   dict(t0=145.0, t1=170.0, T=1.1, tr=["dissolve","blur","dissolve"],
-       cards=[77,(83,86),98,70,72,(65,85),79,(84,93),(73,117),76,69,82,75]),
+       cards=[77,(83,86),98,["B",70,121],72,(65,85),79,["B",84,93],["B",73,122],120,(117,119),82,75]),
   dict(t0=170.0, t1=190.3, T=0.75, tr=["dissolve","light","dissolve"],
-       cards=[91,89,97,(88,96),71,68,(80,81),92,78,74]),
+       cards=[76,69,91,89,97,(88,96),71,68,(80,81),92,78,74]),
   dict(t0=190.3, t1=AUDIO_DUR, T=1.8, tr=["light"], cards=[99]),
 ]
 SECTION_ENTRY = ["light","light","light","dip","dissolve","light","blur","light","light"]
@@ -51,7 +51,7 @@ def build_timeline():
     cards = []
     for si, sec in enumerate(SECTIONS):
         items = sec["cards"]
-        w = [ (1.4 if isinstance(c, tuple) else (1.6 if c in HERO else 1.0)) for c in items ]
+        w = [ (1.8 if isinstance(c, list) else 1.4 if isinstance(c, tuple) else (1.6 if c in HERO else 1.0)) for c in items ]
         t0, t1 = sec["t0"], sec["t1"]
         tot = sum(w); acc = 0; bounds = [t0]
         for k in range(len(items) - 1):
@@ -62,7 +62,7 @@ def build_timeline():
         bounds.append(t1)
         for k, c in enumerate(items):
             tr = SECTION_ENTRY[si] if k == 0 else sec["tr"][(k - 1) % len(sec["tr"])]
-            cards.append(dict(ids=list(c) if isinstance(c, tuple) else [c], start=bounds[k],
+            cards.append(dict(ids=(c[1:] if isinstance(c, list) else list(c) if isinstance(c, tuple) else [c]), burst=isinstance(c, list), start=bounds[k],
                               end=bounds[k + 1], T=sec["T"], tr_in=tr, sec=si))
     # transition lengths at each boundary
     for i, c in enumerate(cards):
@@ -148,7 +148,7 @@ def prep_card(ci):
     c = CARDS[ci]
     ids = c["ids"]
     motion = "in" if (len(ids) == 1 and ids[0] in HERO) else MOTIONS[ci % 4]
-    if len(ids) == 2:                          # diptych: two photos side by side
+    if len(ids) == 2 and not c.get("burst"):   # diptych: two photos side by side
         parts = []
         boxw, boxh = 900, 990
         for k, n in enumerate(ids):
@@ -231,7 +231,19 @@ def place_scaled(dst, img, s, cx, cy):
     cv2.warpAffine(img, M, (W, H), dst=dst, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_TRANSPARENT)
 
 def render_card(ci, t, blur=0.0):
+    c = CARDS[ci]
+    if c.get("burst"):   # two near-identical shots: one card that melts from the first into the second
+        q = smooth((t - (c["vs"] + 0.42 * (c["ve"] - c["vs"]))) / 1.0)
+        fa = render_one(ci, t, blur, None) if q < 1 else 0
+        fb = render_one(ci, t, blur, c["ids"][1]) if q > 0 else 0
+        return fa * (1 - q) + fb * q
+    return render_one(ci, t, blur, None)
+
+def render_one(ci, t, blur, alt):
     c = CARDS[ci]; d = prep_card(ci)
+    if alt is not None:
+        d = dict(d, img=load_photo(alt)[0])
+        if "bg" in d: d["bg"] = d["bg"]
     u = ease(np.clip((t - c["vs"]) / max(c["ve"] - c["vs"], 1e-3), 0, 1))
     if d["kind"] == "cover":
         r = [lerp(a, b, u) for a, b in zip(d["r0"], d["r1"])]
@@ -342,6 +354,73 @@ def smooth(u): u = min(max(u, 0), 1); return u * u * (3 - 2 * u)
 
 BOTTOM = np.clip((yy - H * 0.62) / (H * 0.38), 0, 1)[..., None] ** 1.3
 
+
+# ---------------------------------------------------------------- lyrics (synced to vocals)
+LYRICS = [
+ (8.40,13.70,"חיים ארוכים, חיים של שלום"),(13.75,18.60,"חיים של טובה, חיים של ברכה"),
+ (18.62,21.15,"חיים של פרנסה, ח־יים"),(21.20,26.80,"חיים של חילוץ עצמות"),
+ (27.70,32.15,"חיים ארוכים, חיים של שלום"),(32.20,36.85,"חיים של טובה, חיים של ברכה"),
+ (36.90,39.70,"חיים של פרנסה, ח־יים"),(39.75,44.60,"חיים של חילוץ עצמות"),
+ (47.10,50.50,"אבינו היקר"),(50.60,53.90,"יקר לנו מכל אוצר"),(53.95,58.20,"רגע מיוחד ומרגש"),
+ (58.25,62.90,"לחגוג איתך 60 שנה"),(62.95,67.45,"תמיד עם חיוך ושמחה"),(67.50,71.70,"דאגה לכל המשפחה"),
+ (71.75,76.20,"שלא ייחסר לנו דבר"),(76.25,85.00,"אין כמוך אבא בכל העולם"),
+ (90.90,95.10,"חיים ארוכים, חיים של שלום"),(95.15,100.20,"חיים של טובה, חיים של ברכה"),
+ (100.25,103.00,"חיים של פרנסה, ח־יים"),(103.05,107.50,"חיים של חילוץ עצמות"),
+ (109.50,113.50,"אבינו היקר"),(113.55,116.70,"יקר לנו מכל אוצר"),(116.75,121.20,"רגע מיוחד ומרגש"),
+ (121.25,126.80,"לחגוג איתך 60 שנה"),(126.85,131.40,"מחזק מעודד ותומך"),(131.45,134.80,"בכל צעד איתנו נלך"),
+ (134.85,139.40,"זכות עצומה להיות ילדך"),(139.45,142.40,"שתרווה רק נחת"),(142.45,146.00,"מכולנו האוהבים"),
+ (146.05,151.00,"הילדים והנכדים"),
+ (167.70,171.80,"סבא שלנו"),(171.85,175.40,"מאחלים לך נחת המון"),(175.45,177.70,"בריאות ושמחה"),
+ (177.75,179.20,"חיבוק של אהבה"),(179.25,189.00,"שכל משאלותיך יתקיימו לטובה"),
+]
+LYR_Y = 985
+def rtl_line(txt, size):
+    """render a Hebrew line (with digit runs in the Latin font) right-to-left; returns RGBA PIL image"""
+    import re
+    fh = ImageFont.truetype(f"{S}/fonts/frank.woff2", size); fh.set_variation_by_axes([500])
+    fl = ImageFont.truetype(f"{S}/fonts/frank-latin.woff2", size); fl.set_variation_by_axes([500])
+    runs = [r for r in re.split(r"(\d+)", txt) if r]
+    pieces = []
+    for r in runs:
+        f = fl if r.isdigit() else fh
+        kw = {} if r.isdigit() else dict(direction="rtl")
+        bb = f.getbbox(r, **kw); wdt = bb[2] - bb[0] + 2
+        im = Image.new("RGBA", (wdt + 4, int(size * 1.6)), (0, 0, 0, 0))
+        ImageDraw.Draw(im).text((2 - bb[0], int(size * 0.3)), r, font=f, fill=(250, 238, 214, 255), **kw)
+        pieces.append(im)
+    tw = sum(p.width for p in pieces); h = pieces[0].height
+    out = Image.new("RGBA", (tw, h), (0, 0, 0, 0)); x = tw
+    for p in pieces:            # logical order placed right-to-left
+        x -= p.width; out.alpha_composite(p, (x, 0))
+    return out
+
+LYR_CACHE = {}
+def lyric_layer(k):
+    if k not in LYR_CACHE:
+        img = rtl_line(LYRICS[k][2].replace(", ", "   "), 64)
+        canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        canvas.alpha_composite(img, ((W - img.width) // 2, LYR_Y - img.height // 2))
+        a = np.asarray(canvas).astype(np.float32) / 255
+        sh = cv2.GaussianBlur(a[..., 3], (0, 0), 6)[..., None]
+        LYR_CACHE[k] = (a[..., :3][..., ::-1].copy(), a[..., 3:4].copy(), sh)
+    return LYR_CACHE[k]
+
+def comp_lyrics(f, t):
+    for k, (a0, a1, _) in enumerate(LYRICS):
+        if a0 - 0.35 <= t <= a1 + 0.35:
+            al = smooth((t - (a0 - 0.35)) / 0.35) * (1 - smooth((t - a1) / 0.35))
+            if al <= 0: continue
+            col, a, sh = lyric_layer(k)
+            f[:] = f * (1 - 0.75 * sh * al)
+            f[:] = f * (1 - a * al) + col * a * al
+
+LYR_BAND = (np.clip((yy - H * 0.80) / (H * 0.20), 0, 1) ** 1.2)[..., None]
+def lyric_band_alpha(t):
+    best = 0.0
+    for a0, a1, _ in LYRICS:
+        best = max(best, smooth((t - (a0 - 0.8)) / 0.8) * (1 - smooth((t - (a1 + 0.1)) / 0.8)))
+    return best
+
 # ------------------------------------------------------------------ frame
 def frame(i):
     t = i / FPS
@@ -378,6 +457,10 @@ def frame(i):
         a = smooth((t - 0.6) / 1.8) * (1 - smooth((t - (TITLE_END - 1.6)) / 1.6))
         if a > 0:
             comp_text(f, title, a)
+    lb = lyric_band_alpha(t)
+    if lb > 0:
+        f *= 1 - 0.42 * LYR_BAND * lb
+        comp_lyrics(f, t)
     if t >= END_TEXT_IN:
         a = smooth((t - END_TEXT_IN) / 2.2)
         f *= 1 - 0.45 * BOTTOM * a
