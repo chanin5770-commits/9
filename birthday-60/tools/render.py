@@ -43,7 +43,7 @@ SECTIONS = [
 SECTION_ENTRY = ["light","light","light","dip","dissolve","light","blur","light","light"]
 HERO = {115,53,3,8,13,14,21,32,87,54,27,24,77,70,72,79,91,74,78,92,99}
 TITLE_END = 6.8      # title visible ~0.6 .. 6.8
-FIRST_IN = 7.0       # opening zoom lands on the first photo
+FIRST_IN = 8.0       # opening zoom lands on the first photo
 END_TEXT_IN = 192.2
 FADE_OUT = (199.3, 201.9)
 
@@ -299,7 +299,7 @@ def sprite(r):
     return SPRITES[r]
 
 def particle_level(t):
-    if t < 9: return 1.7
+    if t < 9: return 1.2
     if t > 189: return 1.6
     if 85 < t < 100: return 1.1
     return 0.65
@@ -496,7 +496,8 @@ def lyric_band_alpha(t):
     return best
 
 # ------------------------------------------------------------------ opening: photo wall + zoom into the first photo
-OPEN_LAND = 7.0                        # zoom lands exactly on the first card
+OPEN_LAND = 8.0                        # zoom lands exactly on the first card
+WALL_IN = 5.0                          # photo wall starts (under the logo zoom)
 TW, TH, GAP, COLS, ROWS = 480, 270, 14, 12, 10
 FOCUS = 115
 def wall_order():
@@ -556,11 +557,8 @@ def wall_view(t):
     p = np.array([fx + TW / 2, fy + TH / 2]); c0 = np.array([WALL_W / 2, WALL_H / 2])
     w0, we = 4300.0, float(TW)
     # slow drift-in under the title, then an accelerating glide into the first photo
-    if t < 4.6:
-        u = 0.20 * t / 4.6
-    else:
-        s = min((t - 4.6) / (OPEN_LAND - 4.6), 1); m0 = 0.0435 * (OPEN_LAND - 4.6) / 0.80
-        u = 0.20 + 0.80 * ((s ** 3 - 2 * s ** 2 + s) * m0 + (-2 * s ** 3 + 3 * s ** 2))
+    s = min(max((t - WALL_IN) / (OPEN_LAND - WALL_IN), 0), 1); m0 = 0.25
+    u = (s * s * (3 - 2 * s)) ** 1.8
     vw = w0 * (we / w0) ** u
     cen = p + (c0 - p) * (vw - we) / (w0 - we)
     vh = vw * H / W
@@ -586,6 +584,20 @@ def wall_view(t):
     cv2.warpAffine(src2, M2, (W, H), dst=f, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_TRANSPARENT)
     return f.astype(np.float32) * (1 / 255.0)
 
+LOGO = None
+def logo_view(t):
+    """the family logo, shown whole and unchanged, then a glide into the photo-filled '60'"""
+    global LOGO
+    if LOGO is None:
+        LOGO = cv2.imread(f"{S}/logo/logo.jpg").astype(np.float32) / 255
+    lh, lw = LOGO.shape[:2]
+    base = 1040 / lh
+    z = base * (1 + 0.04 * smooth(t / 5.0)) * math.exp(math.log(3.2) * smooth((t - 4.9) / 1.9) ** 1.6)
+    fx, fy = lw * 0.5, lh * 0.475           # centre of the "60"
+    M = np.float32([[z, 0, W / 2 - fx * z], [0, z, H / 2 - fy * z]])
+    return cv2.warpAffine(LOGO, M, (W, H), flags=cv2.INTER_CUBIC if z > 1 else cv2.INTER_AREA,
+                          borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0))
+
 def title_scale(t):
     return 1.0 + 0.06 * smooth(t / 5.0) + 0.55 * smooth((t - 4.4) / 2.2) ** 2
 
@@ -604,8 +616,11 @@ def frame(i):
     vis = [k for k, c in enumerate(CARDS) if c["vs"] <= t < c["ve"]]
     f = np.zeros((H, W, 3), np.float32)
     if t < OPEN_LAND:
-        f = wall_view(t) * smooth(t / 1.4)
-        f *= 1 - 0.42 * smooth((t - 0.3) / 1.5) * (1 - smooth((t - 4.4) / 1.8))   # dim the wall under the title
+        la = 1 - smooth((t - 5.5) / 1.1)
+        if la > 0:
+            f = logo_view(t) * smooth(t / 1.2)
+        if la < 1:
+            f = f * la + wall_view(t) * (1 - la)
     elif vis:
         if len(vis) == 1:
             k = vis[0]; c = CARDS[k]
@@ -629,10 +644,6 @@ def frame(i):
     f *= VIGNETTE
     add_particles(f, t, particle_level(t))
     title, end = layers()
-    if t < OPEN_LAND:
-        a = smooth((t - 0.5) / 1.6) * (1 - smooth((t - 4.7) / 1.7))
-        if a > 0:
-            comp_title(f, t, a)
     lb = lyric_band_alpha(t)
     if lb > 0:
         f *= 1 - 0.5 * LYR_BAND * lb
