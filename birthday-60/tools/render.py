@@ -50,40 +50,53 @@ FIRST_IN = 10.0       # opening zoom lands on the first photo
 END_TEXT_IN = OFF + 192.2
 FADE_OUT = (OFF + 199.3, OFF + 201.9)
 LAST_IN = OFF + 190.3       # last photo (with the closing words)
-CYCLE = ["turbo", "dissolve", "train", "spiral", "light", "train", "blur", "turbo", "spiral", "dissolve", "trainr", "light"]
-TDUR = dict(turbo=0.7, train=0.8, trainr=0.8, spiral=1.0, dissolve=0.9, light=1.0, blur=0.9, dip=1.0)
+CYCLE = ["page", "turbo", "dissolve", "train", "light", "spiral", "page", "blur", "trainr", "dissolve", "turbo", "light", "page", "spiral", "train", "dissolve"]
+TDUR = dict(page=1.15, turbo=0.7, train=0.8, trainr=0.8, spiral=1.0, dissolve=0.9, light=1.0, blur=0.9, dip=1.0)
 
+BOOK_BEFORE = {14, 54, 111, 44, 77, 76}      # chapter breaks: back into the album, turn a page
 def build_timeline():
-    """every photo on its own card (~3.3-3.5 s), near-identical pairs melt inside one card"""
-    items = []
-    for si, sec in enumerate(SECTIONS):
+    flat = []
+    for sec in SECTIONS:
         for c in sec["cards"]:
-            if isinstance(c, list): items.append((c[1:], True))
-            elif isinstance(c, tuple): items += [([n], False) for n in c]
-            else: items.append(([c], False))
-    first, mid, last = items[0], items[1:-1], items[-1]
-    t0 = snap(13.2); t1 = LAST_IN
-    w = [1.45 if bu else 1.0 for _, bu in mid]
-    tot = sum(w); acc = 0; bounds = [t0]
-    for k in range(len(mid) - 1):
-        acc += w[k]
-        b = snap(t0 + (t1 - t0) * acc / tot)
-        if b < bounds[-1] + 2.6: b = float(PULSES[PULSES >= bounds[-1] + 2.6][0])
+            if isinstance(c, list): flat.append((c[1:], True))
+            elif isinstance(c, tuple): flat += [([n], False) for n in c]
+            else: flat.append(([c], False))
+    seq = []
+    for ids, bu in flat:
+        if ids[0] in BOOK_BEFORE: seq.append(dict(kind="book", ids=[], burst=False))
+        seq.append(dict(ids=ids, burst=bu))
+    for k, c in enumerate(seq):
+        if c.get("kind") == "book":
+            c.update(A=seq[k - 1]["ids"][0], P=seq[k - 2]["ids"][0], B=seq[k + 1]["ids"][0], C=seq[k + 2]["ids"][0])
+    t0, t1 = snap(11.6), snap(388.2)
+    fixed = {"book": 5.0}
+    def base(c): return fixed["book"] if c.get("kind") else (4.4 if c["burst"] else None)
+    nb = sum(base(c) or 0 for c in seq); nc = sum(1 for c in seq if base(c) is None)
+    x = (t1 - t0 - nb) / nc
+    bounds = [t0]; ideal = t0
+    for k, c in enumerate(seq[:-1]):
+        ideal += base(c) or x
+        mn = 4.4 if c.get("kind") else 2.2
+        b = snap(ideal)
+        if b < bounds[-1] + mn: b = float(PULSES[PULSES >= bounds[-1] + mn][0])
         bounds.append(b)
     bounds.append(t1)
-    cards = [dict(ids=first[0], burst=False, start=0.0, end=t0, tr_in="light", sec=0)]
-    for k, (ids, bu) in enumerate(mid):
-        cards.append(dict(ids=ids, burst=bu, start=bounds[k], end=bounds[k + 1], tr_in=CYCLE[k % len(CYCLE)], sec=1))
-    cards.append(dict(ids=last[0], burst=False, start=t1, end=AUDIO_DUR, tr_in="light", sec=2))
-    cards[-1]["Tin"] = 1.8
+    cards = [dict(kind="open", ids=[], burst=False, start=0.0, end=t0)]
+    ci = 0
+    for k, c in enumerate(seq):
+        c = dict(c, start=bounds[k], end=bounds[k + 1], sec=1)
+        if not c.get("kind"):
+            prev = cards[-1]
+            if prev.get("kind"): c["tr_in"] = None
+            else: c["tr_in"] = CYCLE[ci % len(CYCLE)]; ci += 1
+        cards.append(c)
+    cards.append(dict(kind="end", ids=[], burst=False, start=t1, end=AUDIO_DUR))
     for i, c in enumerate(cards):
-        if i == 0: c["Tin"] = 0; continue
-        T = c.get("Tin", TDUR[c["tr_in"]])
-        c["Tin"] = min(T, 0.45 * min(c["end"] - c["start"], cards[i - 1]["end"] - cards[i - 1]["start"]))
+        if i == 0 or c.get("kind") or c.get("tr_in") is None: c["Tin"] = 0; c.setdefault("tr_in", None); continue
+        c["Tin"] = min(TDUR[c["tr_in"]], 0.45 * min(c["end"] - c["start"], cards[i - 1]["end"] - cards[i - 1]["start"]))
     for i, c in enumerate(cards):
         c["vs"] = c["start"] - c["Tin"] / 2
         c["ve"] = c["end"] + (cards[i + 1]["Tin"] / 2 if i + 1 < len(cards) else 0)
-    cards[0]["vs"] = FIRST_IN
     return cards
 
 CARDS = build_timeline()
@@ -506,7 +519,7 @@ def lyric_band_alpha(t):
     return best
 
 # ------------------------------------------------------------------ opening: photo wall + zoom into the first photo
-OPEN_LAND = 10.0                        # zoom lands exactly on the first card
+OPEN_LAND = -1.0                        # zoom lands exactly on the first card
 WALL_IN = 6.2                          # photo wall starts (under the logo zoom)
 TW, TH, GAP, COLS, ROWS = 480, 270, 14, 12, 10
 FOCUS = 115
@@ -680,7 +693,395 @@ def tr_spiral(fa, fb, q):
     back = back * (1 - 0.35 * math.sin(math.pi * q) * al.mean())
     return back * (1 - al) + a * al
 
-FANCY = dict(turbo=tr_turbo, train=tr_train, trainr=lambda a, b, q: tr_train(a, b, q, -1), spiral=tr_spiral)
+FANCY = dict(page=lambda a, b, q: tr_page(a, b, q), turbo=tr_turbo, train=tr_train, trainr=lambda a, b, q: tr_train(a, b, q, -1), spiral=tr_spiral)
+
+# ------------------------------------------------------------------ BOOK OF LIFE (3D album motif)
+PW, PH, BM = 1500, 2000, 60            # page size and leather margin (world px)
+TBW, TBH = 9000, 6400                  # table size (world px)
+SPX, SPY0 = TBW / 2, (TBH - PH) / 2    # spine x, page top y
+CAM_D = 6000.0
+LEATHER = np.array([13, 18, 26], np.float32) / 255     # BGR walnut-black leather
+GOLDC = (87, 141, 176)                                   # antique gold (BGR)
+
+def project(P, cam):
+    lx, ly, k, tilt = cam[:4]; D = cam[4] if len(cam) > 4 else CAM_D
+    a = math.radians(tilt); sa, ca = math.sin(a), math.cos(a)
+    v = np.asarray(P, np.float64) - np.array([lx, ly + D * sa, D * ca])
+    z = -v[..., 1] * sa - v[..., 2] * ca
+    y = v[..., 1] * ca - v[..., 2] * sa
+    f = D * k
+    return np.stack([f * v[..., 0] / z + W / 2, f * y / z + H / 2], -1).astype(np.float32)
+
+def mips(img, n=3):
+    out = [img]
+    for _ in range(n - 1):
+        out.append(cv2.resize(out[-1], (out[-1].shape[1] // 2, out[-1].shape[0] // 2), interpolation=cv2.INTER_AREA))
+    return out
+
+def warp_quad(dst, src, dq, shade=1.0, alpha=1.0):
+    """warp whole src image onto screen quad dq (4x2: tl,tr,br,bl) with antialiased edges"""
+    h, w = src.shape[:2]
+    x0 = int(max(math.floor(dq[:, 0].min()) - 1, 0)); x1 = int(min(math.ceil(dq[:, 0].max()) + 2, W))
+    y0 = int(max(math.floor(dq[:, 1].min()) - 1, 0)); y1 = int(min(math.ceil(dq[:, 1].max()) + 2, H))
+    if x1 - x0 < 2 or y1 - y0 < 2: return
+    sq = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
+    M = cv2.getPerspectiveTransform(sq, (dq - np.float32([x0, y0])).astype(np.float32))
+    s = src if src.dtype == np.float32 else src.astype(np.float32) * (1 / 255.0)
+    pat = cv2.warpPerspective(s, M, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    m = cv2.warpPerspective(np.ones((h, w), np.float32), M, (x1 - x0, y1 - y0), flags=cv2.INTER_LINEAR,
+                            borderMode=cv2.BORDER_CONSTANT, borderValue=0)[..., None] * alpha
+    reg = dst[y0:y1, x0:x1]
+    reg[:] = reg * (1 - m) + pat * shade * m
+
+def pick_mip(mp, world_w, cam):
+    scr = world_w * cam[3 - 0] if False else world_w * cam[2]
+    for lv in mp:
+        if lv.shape[1] <= scr * 1.6: return lv
+    return mp[-1]
+
+def warp_plane(dst, mp, wx, wy, ww, wh, cam, z=0.0, shade=1.0, alpha=1.0):
+    q = project([[wx, wy, z], [wx + ww, wy, z], [wx + ww, wy + wh, z], [wx, wy + wh, z]], cam)
+    best = mp[0]
+    scr = np.linalg.norm(q[1] - q[0])
+    for lv in mp:
+        if lv.shape[1] >= scr * 0.9: best = lv
+    warp_quad(dst, best, q, shade, alpha)
+
+# ---------- textures
+@functools.lru_cache(maxsize=1)
+def table_tex():
+    h, w = TBH // 4, TBW // 4
+    rng = np.random.default_rng(11)
+    yy_, xx_ = np.mgrid[0:h, 0:w].astype(np.float32)
+    n1 = cv2.resize(rng.standard_normal((h // 50 + 2, w // 250 + 2)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
+    n2 = cv2.resize(rng.standard_normal((h // 6 + 2, w // 90 + 2)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
+    streak = cv2.resize(rng.standard_normal((h // 2, w // 40)).astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR)
+    g = 0.5 + 0.5 * np.sin(yy_ * 0.11 + n1 * 2.2 + n2 * 0.5)
+    v = 0.45 * g ** 1.6 + 0.25 * np.clip(0.5 + 0.18 * streak, 0, 1) + 0.3 * np.clip(0.5 + 0.25 * n1, 0, 1)
+    seam = np.exp(-((yy_ % 330) - 2) ** 2 / 3.0) * 0.5
+    v = np.clip(v - seam, 0, 1)[..., None]
+    dark = np.array([12, 18, 28], np.float32) / 255; light = np.array([36, 62, 92], np.float32) / 255
+    col = dark + (light - dark) * v
+    r2 = ((xx_ - w / 2) / (w * 0.30)) ** 2 + ((yy_ - h / 2) / (h * 0.36)) ** 2
+    col *= (0.35 + 0.85 * np.exp(-r2))[..., None]
+    col = cv2.GaussianBlur(col, (0, 0), 1.2)
+    return mips((np.clip(col, 0, 1) * 255).astype(np.uint8), 3)
+
+@functools.lru_cache(maxsize=1)
+def paper_base():
+    rng = np.random.default_rng(5)
+    lo = cv2.resize(rng.standard_normal((20, 15)).astype(np.float32), (PW, PH), interpolation=cv2.INTER_CUBIC)
+    fi = cv2.GaussianBlur(rng.standard_normal((PH, PW)).astype(np.float32), (0, 0), 0.8)
+    base = np.array([203, 226, 236], np.float32) / 255
+    p = base * (1 + 0.010 * lo[..., None] + 0.014 * fi[..., None])
+    yy_, xx_ = np.mgrid[0:PH, 0:PW].astype(np.float32)
+    e = np.minimum(np.minimum(xx_, PW - 1 - xx_), np.minimum(yy_, PH - 1 - yy_))
+    p *= (1 - 0.10 * np.exp(-e / 40))[..., None]
+    return p.astype(np.float32)
+
+def leather_tex(w, h, seed=2):
+    rng = np.random.default_rng(seed)
+    fi = cv2.GaussianBlur(rng.standard_normal((h, w)).astype(np.float32), (0, 0), 1.0)
+    lo = cv2.resize(rng.standard_normal((12, 9)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
+    return LEATHER * (1 + 0.10 * fi[..., None] + 0.08 * lo[..., None])
+
+def mount_photo(p, img, cx, cy, mw, mh, border=22):
+    """photo with a white border, soft shadow and gold corners onto page p (float BGR)"""
+    h, w = img.shape[:2]; s = min(mw / w, mh / h)
+    nw, nh = int(w * s), int(h * s)
+    ph_ = cv2.resize(img, (nw, nh), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    x0, y0 = int(cx - nw / 2), int(cy - nh / 2)
+    bx0, by0, bx1, by1 = x0 - border, y0 - border, x0 + nw + border, y0 + nh + border
+    sh = np.zeros(p.shape[:2], np.float32)
+    cv2.rectangle(sh, (bx0 + 10, by0 + 16), (bx1 + 10, by1 + 16), 1.0, -1)
+    sh = cv2.GaussianBlur(sh, (0, 0), 16)[..., None]
+    p *= 1 - 0.38 * sh
+    p[by0:by1, bx0:bx1] = np.array([238, 245, 248], np.float32) / 255
+    p[y0:y0 + nh, x0:x0 + nw] = ph_
+    g = np.array(GOLDC, np.float32) / 255; c = 70
+    for (X, Y, sx, sy) in ((bx0, by0, 1, 1), (bx1, by0, -1, 1), (bx1, by1, -1, -1), (bx0, by1, 1, -1)):
+        pts = np.int32([[X - sx * 8, Y - sy * 8], [X + sx * c, Y - sy * 8], [X - sx * 8, Y + sy * c]])
+        cv2.fillConvexPoly(p, pts, g.tolist(), lineType=cv2.LINE_AA)
+    return (x0, y0, nw, nh)
+
+PHOTO_RECT = {}
+@functools.lru_cache(maxsize=14)
+def page_tex(content, side):
+    """content: ('photo', n) | ('end',) | ('collage', baked) | ('cover',); side 'L' spine at right edge, 'R' at left"""
+    kind = content[0]
+    if kind == "cover":
+        p = leather_tex(PW, PH)
+        cv2.rectangle(p, (46, 46), (PW - 47, PH - 47), (np.array(GOLDC) / 255 * 0.8).tolist(), 3, cv2.LINE_AA)
+        logo = cv2.imread(f"{S}/logo/logo.jpg").astype(np.float32) / 255
+        L = int(PW * 0.90); lg = cv2.resize(logo, (L, L), interpolation=cv2.INTER_AREA)
+        x0, y0 = (PW - L) // 2, int(PH * 0.47 - L / 2)
+        reg = p[y0:y0 + L, x0:x0 + L]
+        reg[:] = 1 - (1 - reg) * (1 - lg)
+        return mips((np.clip(p, 0, 1) * 255).astype(np.uint8), 3)
+    p = paper_base().copy()
+    xx_ = np.arange(PW, dtype=np.float32)
+    dist = (PW - 1 - xx_) if side == "L" else xx_
+    p *= (1 - 0.30 * np.exp(-dist / 70) - 0.08 * np.exp(-dist / 260))[None, :, None]
+    if kind == "photo":
+        img, _ = load_photo(content[1])
+        PHOTO_RECT[(content[1], side)] = mount_photo(p, img, PW / 2, PH * 0.47, PW * 0.80, PH * 0.74)
+    elif kind == "end":
+        g = (np.array(GOLDC) / 255).tolist()
+        for m_, th in ((80, 3), (96, 1)):
+            cv2.rectangle(p, (m_, m_), (PW - m_, PH - m_), g, th, cv2.LINE_AA)
+    elif kind == "collage" and content[1]:
+        for pl in POLAROIDS:
+            bake_polaroid(p, pl)
+    return mips((np.clip(p, 0, 1) * 255).astype(np.uint8), 3)
+
+def photo_rect(n, side):
+    page_tex(("photo", n), side)
+    if (n, side) not in PHOTO_RECT:      # cache hit in another call path
+        page_tex.cache_clear(); page_tex(("photo", n), side)
+    return PHOTO_RECT[(n, side)]
+
+@functools.lru_cache(maxsize=6)
+def spread_tex(right, left, closed):
+    """book base (leather + page block + pages) at world origin (SPX-PW-BM, SPY0-BM)"""
+    w = (PW + 2 * BM) if closed else (2 * PW + 2 * BM); h = PH + 2 * BM
+    t = leather_tex(w, h, 7)
+    cv2.rectangle(t, (0, 0), (w - 1, h - 1), (0.02, 0.03, 0.04), 6)
+    lp = page_tex(left, "L")[0].astype(np.float32) / 255
+    stack = np.array([180, 205, 216], np.float32) / 255
+    for k in range(5, 0, -1):          # page-block edges
+        t[BM + k * 5: BM + PH + k * 5, BM - k * 5: BM - k * 5 + PW] = stack * (0.82 + 0.03 * (k % 2))
+    if not closed:
+        for k in range(5, 0, -1):
+            t[BM + k * 5: BM + PH + k * 5, BM + PW + k * 5: BM + 2 * PW + k * 5] = stack * (0.82 + 0.03 * (k % 2))
+    t[BM:BM + PH, BM:BM + PW] = lp
+    if not closed:
+        t[BM:BM + PH, BM + PW:BM + 2 * PW] = page_tex(right, "R")[0].astype(np.float32) / 255
+    return mips((np.clip(t, 0, 1) * 255).astype(np.uint8), 3)
+
+# ---------- polaroids for the finale
+POLAROIDS = []   # dicts: n, cx, cy (page coords), rot, t (landing time)
+@functools.lru_cache(maxsize=8)
+def polaroid_img(n):
+    img, _ = load_photo(n)
+    h, w = img.shape[:2]; s = min(600 / w, 600 / h)
+    nw, nh = int(w * s), int(h * s)
+    out = np.empty((nh + 26 + 100, nw + 52, 3), np.float32); out[:] = np.array([240, 246, 249], np.float32) / 255
+    out[26:26 + nh, 26:26 + nw] = cv2.resize(img, (nw, nh), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    return out
+
+def polaroid_corners(pl, z=0.0, scale=1.0):
+    im = polaroid_img(pl["n"]); h, w = im.shape[:2]
+    a = math.radians(pl["rot"]); ca, sa = math.cos(a), math.sin(a)
+    pts = []
+    for (dx, dy) in ((-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)):
+        dx *= scale; dy *= scale
+        pts.append([SPX + pl["cx"] + dx * ca - dy * sa, SPY0 + pl["cy"] + dx * sa + dy * ca, z])
+    return np.array(pts)
+
+def bake_polaroid(p, pl):
+    im = polaroid_img(pl["n"]); h, w = im.shape[:2]
+    M = cv2.getRotationMatrix2D((w / 2, h / 2), -pl["rot"], 1.0)
+    M[0, 2] += pl["cx"] - w / 2; M[1, 2] += pl["cy"] - h / 2
+    pat = cv2.warpAffine(im, M, (PW, PH), borderMode=cv2.BORDER_REPLICATE)
+    m = cv2.warpAffine(np.ones((h, w), np.float32), M, (PW, PH))[..., None]
+    sh = cv2.GaussianBlur(cv2.warpAffine(np.ones((h, w), np.float32), M + np.float32([[0, 0, 10], [0, 0, 16]]), (PW, PH)), (0, 0), 14)[..., None]
+    p *= 1 - 0.35 * sh
+    p[:] = p * (1 - m) + pat * m
+
+# ---------- page flip geometry
+def flip_strips(phi, spine_x, y0, y1, L, closing=False, n=30, curl=0.75):
+    d = np.linspace(0, L, n + 1)
+    bend = curl * math.sin(phi) * (d / L) ** 1.4
+    psi = np.clip(phi - bend if closing else phi + bend, 0, math.pi)
+    dd = np.diff(d)
+    cmid = np.cos((psi[1:] + psi[:-1]) / 2); smid = np.sin((psi[1:] + psi[:-1]) / 2)
+    X = spine_x - np.concatenate([[0], np.cumsum(cmid * dd)])
+    Z = np.concatenate([[0], np.cumsum(smid * dd)]) + 2.0
+    return d, psi, X, Z
+
+def draw_flip(dst, front, back, phi, spine_x, y0, y1, L, cam, closing=False, shadow=True):
+    """front: mips of texture visible when lying left (spine at its right edge); back: when lying right"""
+    d, psi, X, Z = flip_strips(phi, spine_x, y0, y1, L, closing)
+    n = len(d) - 1
+    if shadow and 0.02 < phi < math.pi - 0.02:
+        sm = np.zeros((H // 4, W // 4), np.float32)
+        for i in range(n):
+            zz = (Z[i] + Z[i + 1]) / 2
+            off = np.array([zz * 0.35, zz * 0.12, 0])
+            q = project([[X[i], y0, 0], [X[i + 1], y0, 0], [X[i + 1], y1, 0], [X[i], y1, 0]] + off, cam) / 4
+            cv2.fillConvexPoly(sm, q.astype(np.int32), float(0.55 * max(0.0, 1 - zz / (L * 0.9))), lineType=cv2.LINE_AA)
+        sm = cv2.GaussianBlur(sm, (0, 0), 10)
+        dst *= 1 - cv2.resize(sm, (W, H), interpolation=cv2.INTER_LINEAR)[..., None] * min(1.0, math.sin(phi) * 2.2)
+    ref = project([[spine_x, y0, 0], [spine_x - 10, y0, 0], [spine_x - 10, y1, 0], [spine_x, y1, 0]], cam)
+    def area(q): return 0.5 * float(np.sum(q[:, 0] * np.roll(q[:, 1], -1) - np.roll(q[:, 0], -1) * q[:, 1]))
+    sref = np.sign(area(ref))
+    order = np.argsort((Z[1:] + Z[:-1]) / 2)
+    q0 = project([[X[0], y0, Z[0]], [X[0] - L, y0, Z[0]]], cam)
+    scr = max(float(np.linalg.norm(q0[1] - q0[0])), 1.0)
+    def lv(mp):
+        best = mp[0]
+        for m_ in mp:
+            if m_.shape[1] >= scr * 0.9: best = m_
+        return best
+    ft, bt = lv(front), lv(back)
+    for i in order:
+        e0, e1 = max(i - 0.04, 0), min(i + 1.04, n)
+        def at(e):
+            j = int(min(e, n - 1)); fr = e - j
+            return X[j] + (X[j + 1] - X[j]) * fr, Z[j] + (Z[j + 1] - Z[j]) * fr, d[j] + (d[j + 1] - d[j]) * fr
+        xa, za, da = at(e0); xb, zb, db = at(e1)
+        q = project([[xa, y0, za], [xb, y0, zb], [xb, y1, zb], [xa, y1, za]], cam)
+        pm = (psi[i] + psi[i + 1]) / 2
+        shade = 0.60 + 0.40 * abs(math.cos(pm)) ** 0.7
+        if np.sign(area(q)) == sref:      # front face visible
+            t_ = ft; s_ = t_.shape[1] / L
+            c0, c1 = int((L - db) * s_), int(math.ceil((L - da) * s_))
+            if c1 - c0 < 1: continue
+            qf = np.float32([q[1], q[0], q[3], q[2]])   # texture runs away from the spine leftwards
+            warp_quad(dst, np.ascontiguousarray(t_[:, c0:c1]), qf, shade)
+        else:
+            t_ = bt; s_ = t_.shape[1] / L
+            c0, c1 = int(da * s_), int(math.ceil(db * s_))
+            if c1 - c0 < 1: continue
+            warp_quad(dst, np.ascontiguousarray(t_[:, c0:c1]), q, shade)
+
+def book_shadow(f, cam, closed):
+    sm = np.zeros((H // 4, W // 4), np.float32)
+    x0 = SPX - PW - BM; w = (PW + 2 * BM) if closed else (2 * PW + 2 * BM)
+    q = project([[x0 + 40, SPY0 - BM + 60, 0], [x0 + w + 40, SPY0 - BM + 60, 0], [x0 + w + 40, SPY0 + PH + BM + 70, 0], [x0 + 40, SPY0 + PH + BM + 70, 0]], cam) / 4
+    cv2.fillConvexPoly(sm, q.astype(np.int32), 0.75, lineType=cv2.LINE_AA)
+    sm = cv2.GaussianBlur(sm, (0, 0), 9)
+    f *= 1 - cv2.resize(sm, (W, H))[..., None]
+
+def book_scene(cam, right, left, closed=False, flip=None, polaroids=(), t=0.0):
+    f = np.zeros((H, W, 3), np.float32)
+    warp_plane(f, table_tex(), 0, 0, TBW, TBH, cam)
+    book_shadow(f, cam, closed)
+    warp_plane(f, spread_tex(right, left, closed), SPX - PW - BM, SPY0 - BM,
+               (PW + 2 * BM) if closed else (2 * PW + 2 * BM), PH + 2 * BM, cam)
+    if flip is not None:
+        fr, bk, phi, closing = flip
+        draw_flip(f, page_tex(fr, "L"), page_tex(bk, "R"), phi, SPX, SPY0, SPY0 + PH, PW, cam, closing)
+    for pl in polaroids:
+        p = smooth((t - pl["t"]) / 0.65)
+        if p <= 0: continue
+        z = 520 * (1 - p) ** 2
+        sm = np.zeros((H // 4, W // 4), np.float32)
+        q = project(polaroid_corners(pl, 0) + np.array([14 + z * 0.3, 20 + z * 0.15, 0]), cam) / 4
+        cv2.fillConvexPoly(sm, q.astype(np.int32), 0.45 * p, lineType=cv2.LINE_AA)
+        f *= 1 - cv2.GaussianBlur(cv2.resize(sm, (W, H)), (0, 0), 6 + z * 0.03)[..., None]
+        warp_quad(f, polaroid_img(pl["n"]), project(polaroid_corners(pl, z), cam), 1.0, min(1.0, p * 2.5))
+    return f
+
+# ---------- cameras
+def wide_cam(drift=0.0, cx=SPX):
+    return (cx, SPY0 + PH / 2 + 40, 0.43 * (1 + drift), 16.0)
+
+def photo_cam(n, side):
+    x, y, w, h = photo_rect(n, side)
+    px = SPX - PW + x if side == "L" else SPX + x
+    py = SPY0 + y
+    k = min(W / w, H / h) * 1.0
+    return (px + w / 2, py + h / 2, k, 0.0)
+
+def cam_lerp(a, b, u):
+    """zoom-aware camera interpolation (log zoom, centre follows the visible width)"""
+    ka, kb = a[2], b[2]
+    k = math.exp(math.log(ka) + (math.log(kb) - math.log(ka)) * u)
+    v = (1 / k - 1 / ka) / (1 / kb - 1 / ka) if abs(1 / kb - 1 / ka) > 1e-9 else u
+    return (a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v, k, a[3] + (b[3] - a[3]) * v)
+
+# ---------- full-screen page turn transition between two cards
+@functools.lru_cache(maxsize=1)
+def paper_back_full():
+    p = cv2.resize(paper_base(), (W, H), interpolation=cv2.INTER_AREA)
+    return [p * 0.97]
+
+def tr_page(fa, fb, q):
+    """turn the current photo over like a page of a Hebrew book (left edge lifts and turns to the right);
+    the camera eases back a little so the turning page and its shadow read in depth"""
+    phi = math.pi * (q * q * (3 - 2 * q))
+    sw = math.sin(math.pi * q)
+    cam = (W / 2 + W * 0.22 * sw, H / 2, 1.0 - 0.24 * sw, 0.0, 4800.0)
+    f = np.empty_like(fb); f[:] = BG_DARK
+    warp_quad(f, fb, project([[0, 0, 0], [W, 0, 0], [W, H, 0], [0, H, 0]], cam))
+    sm = np.zeros((H // 4, W // 4), np.float32)          # soft shadow of the page block around the photo
+    draw_flip(f, [fa], paper_back_full(), phi, W, 0, H, W, cam)
+    return f
+
+# ---------- the special scenes
+def special_frame(ci, t):
+    c = CARDS[ci]; kind = c["kind"]; t0, t1 = c["start"], c["end"]; D = t1 - t0
+    if kind == "open":
+        first = CARDS[ci + 1]["ids"][0]
+        closed_cam = (SPX - PW / 2, SPY0 + PH / 2, 0.49, 0.0)
+        a_open, b_open = 5.0, 7.6
+        if t < a_open:
+            cam = (closed_cam[0], closed_cam[1], 0.49 * (1 + 0.025 * smooth(t / a_open)), 0.0)
+        elif t < 8.3:
+            u = smooth((t - a_open) / (8.3 - a_open))
+            cam = cam_lerp((closed_cam[0], closed_cam[1], 0.49 * 1.025, 0.0), wide_cam(), u)
+        else:
+            u = smooth((t - 8.3) / max(D - 8.3, 0.5))
+            cam = cam_lerp(wide_cam(), photo_cam(first, "L"), u)
+        if t < a_open:
+            f = book_scene(cam, None, ("photo", first), closed=True, flip=(("cover",), ("end",), 0.0, False))
+        elif t < b_open:
+            phi = math.pi * smooth((t - a_open) / (b_open - a_open))
+            f = book_scene(cam, None, ("photo", first), closed=True, flip=(("cover",), ("end",), phi, False))
+        else:
+            f = book_scene(cam, ("end",), ("photo", first))
+        f *= smooth(t / 1.3)
+        x = smooth((t - (t1 - 0.45)) / 0.45)
+        if x > 0: f = f * (1 - x) + render_card(ci + 1, t) * x
+        return f
+    if kind == "book":
+        P, A, B, C = c["P"], c["A"], c["B"], c["C"]
+        u = (t - t0) / D
+        a1, a2, a3, a4 = 0.25, 0.31, 0.66, 0.72
+        if u < a1:   cam = cam_lerp(photo_cam(A, "L"), wide_cam(), smooth(u / a1))
+        elif u < a4: cam = wide_cam(0.02 * smooth((u - a1) / (a4 - a1)))
+        else:        cam = cam_lerp(wide_cam(0.02), photo_cam(B, "R"), smooth((u - a4) / (1 - a4)))
+        if u < a2:
+            f = book_scene(cam, ("photo", P), ("photo", A))
+        elif u < a3:
+            phi = math.pi * smooth((u - a2) / (a3 - a2))
+            f = book_scene(cam, ("photo", P), ("photo", C), flip=(("photo", A), ("photo", B), phi, False))
+        else:
+            f = book_scene(cam, ("photo", B), ("photo", C))
+        x = 1 - smooth((t - t0) / 0.45)
+        if x > 0: f = f * (1 - x) + render_card(ci - 1, t) * x
+        y = smooth((t - (t1 - 0.45)) / 0.45)
+        if y > 0: f = f * (1 - y) + render_card(ci + 1, t) * y
+        return f
+    if kind == "end":
+        last = CARDS[ci - 1]["ids"][0]
+        tc0, tc1 = t0 + 8.0, t0 + 10.4
+        if t < t0 + 1.4:
+            cam = cam_lerp(photo_cam(last, "L"), wide_cam(), smooth((t - t0) / 1.4))
+        elif t < tc0:
+            cam = wide_cam(0.03 * smooth((t - t0 - 1.4) / (tc0 - t0 - 1.4)))
+        else:
+            u = smooth((t - tc0) / (t1 - tc0))
+            cam = cam_lerp(wide_cam(0.03), (SPX - PW / 2, SPY0 + PH / 2, 0.34, 9.0), u)
+        if t < tc0:
+            f = book_scene(cam, ("collage", False), ("photo", last), polaroids=POLAROIDS, t=t)
+        elif t < tc1:
+            phi = math.pi * (1 - smooth((t - tc0) / (tc1 - tc0)))
+            f = book_scene(cam, None, ("photo", last), closed=True, flip=(("cover",), ("collage", True), phi, True))
+        else:
+            f = book_scene(cam, None, ("photo", last), closed=True, flip=(("cover",), ("end",), 0.0, False))
+        x = 1 - smooth((t - t0) / 0.45)
+        if x > 0: f = f * (1 - x) + render_card(ci - 1, t) * x
+        return f
+    raise ValueError(kind)
+
+# polaroids that gather on the last page (recent family photos), landing on the beat
+E0 = [c for c in CARDS if c.get("kind") == "end"][0]["start"]
+_pl = [(91, 400, 420, -6), (92, 1090, 460, 5), (78, 760, 1010, -2), (74, 420, 1560, 4), (76, 1090, 1540, -5)]
+for i, (n, cx, cy, r) in enumerate(_pl):
+    POLAROIDS.append(dict(n=n, cx=cx, cy=cy, rot=r, t=snap(E0 + 1.8 + i * 0.75) - 0.3))
+END_TEXT_IN = E0 + 5.4
 
 # ------------------------------------------------------------------ frame
 def frame(i):
@@ -694,7 +1095,10 @@ def frame(i):
         if la < 1:
             f = f * la + wall_view(t) * (1 - la)
     elif vis:
-        if len(vis) == 1:
+        sp = [k for k in vis if CARDS[k].get("kind")]
+        if sp:
+            f = special_frame(sp[0], t)
+        elif len(vis) == 1:
             k = vis[0]; c = CARDS[k]
             f = render_card(k, t)
         else:
