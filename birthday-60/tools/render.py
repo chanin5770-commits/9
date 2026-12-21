@@ -43,7 +43,7 @@ SECTIONS = [
 SECTION_ENTRY = ["light","light","light","dip","dissolve","light","blur","light","light"]
 HERO = {115,53,3,8,13,14,21,32,87,54,27,24,77,70,72,79,91,74,78,92,99}
 TITLE_END = 6.8      # title visible ~0.6 .. 6.8
-FIRST_IN = 5.6       # first photo starts fading in
+FIRST_IN = 7.0       # opening zoom lands on the first photo
 END_TEXT_IN = 192.2
 FADE_OUT = (199.3, 201.9)
 
@@ -331,8 +331,8 @@ def text_layer(lines, bottom_shade=False):
     return col, al, gal
 
 def fonts():
-    fh = ImageFont.truetype(f"{S}/fonts/frank.woff2", 150); fh.set_variation_by_axes([400])
-    fl = ImageFont.truetype(f"{S}/fonts/frank-latin.woff2", 250); fl.set_variation_by_axes([350])
+    fh = ImageFont.truetype(f"{S}/fonts/frank.woff2", 200); fh.set_variation_by_axes([560])
+    fl = ImageFont.truetype(f"{S}/fonts/frank-latin.woff2", 380); fl.set_variation_by_axes([420])
     fe = ImageFont.truetype(f"{S}/fonts/frank.woff2", 92); fe.set_variation_by_axes([400])
     return fh, fl, fe
 TITLE = END = None
@@ -340,7 +340,7 @@ def layers():
     global TITLE, END
     if TITLE is None:
         fh, fl, fe = fonts()
-        TITLE = text_layer([("60", fl, 430, False), ("לאבא", fh, 640, True)])
+        TITLE = text_layer([("60", fl, 410, False), ("לאבא", fh, 700, True)])
         END = text_layer([("אוהבים אותך עד אין סוף", fe, 930, True)])
     return TITLE, END
 
@@ -373,65 +373,243 @@ LYRICS = [
  (167.70,171.80,"סבא שלנו"),(171.85,175.40,"מאחלים לך נחת המון"),(175.45,177.70,"בריאות ושמחה"),
  (177.75,179.20,"חיבוק של אהבה"),(179.25,189.00,"שכל משאלותיך יתקיימו לטובה"),
 ]
-LYR_Y = 985
-def rtl_line(txt, size):
-    """render a Hebrew line (with digit runs in the Latin font) right-to-left; returns RGBA PIL image"""
+LYR_Y = 958
+LYR_SIZE = 104
+
+def _norm(w):
     import re
-    fh = ImageFont.truetype(f"{S}/fonts/frank.woff2", size); fh.set_variation_by_axes([500])
-    fl = ImageFont.truetype(f"{S}/fonts/frank-latin.woff2", size); fl.set_variation_by_axes([500])
-    runs = [r for r in re.split(r"(\d+)", txt) if r]
-    pieces = []
-    for r in runs:
-        f = fl if r.isdigit() else fh
-        kw = {} if r.isdigit() else dict(direction="rtl")
-        bb = f.getbbox(r, **kw); wdt = bb[2] - bb[0] + 2
-        im = Image.new("RGBA", (wdt + 4, int(size * 1.6)), (0, 0, 0, 0))
-        ImageDraw.Draw(im).text((2 - bb[0], int(size * 0.3)), r, font=f, fill=(250, 238, 214, 255), **kw)
-        pieces.append(im)
-    tw = sum(p.width for p in pieces); h = pieces[0].height
-    out = Image.new("RGBA", (tw, h), (0, 0, 0, 0)); x = tw
-    for p in pieces:            # logical order placed right-to-left
-        x -= p.width; out.alpha_composite(p, (x, 0))
+    return re.sub(r"[^\u05d0-\u05ea0-9]", "", w)
+
+def word_times():
+    """per-line word start times: written words aligned to Hebrew ASR word timestamps"""
+    from difflib import SequenceMatcher
+    asr = [(w["w"].strip(), w["s"]) for s in json.load(open(f"{S}/asr_turbo.json")) for w in s["words"]]
+    out = []
+    for a0, a1, txt in LYRICS:
+        ws = [w for w in txt.replace(",", "").split()]
+        cand = [(w, s) for w, s in asr if a0 - 0.3 <= s < a1 - 0.15]
+        n, m = len(ws), len(cand)
+        sim = [[SequenceMatcher(None, _norm(ws[i]), _norm(cand[j][0])).ratio() for j in range(m)] for i in range(n)]
+        D = [[0.0] * (m + 1) for _ in range(n + 1)]
+        for i in range(n - 1, -1, -1):
+            for j in range(m - 1, -1, -1):
+                best = max(D[i + 1][j], D[i][j + 1])
+                if sim[i][j] >= 0.34: best = max(best, sim[i][j] + D[i + 1][j + 1])
+                D[i][j] = best
+        tm = [None] * n; i = j = 0
+        while i < n and j < m:
+            if sim[i][j] >= 0.34 and abs(D[i][j] - (sim[i][j] + D[i + 1][j + 1])) < 1e-9:
+                tm[i] = max(cand[j][1], a0 - 0.1); i += 1; j += 1
+            elif D[i][j] == D[i + 1][j]: i += 1
+            else: j += 1
+        # fill unmatched words by interpolation
+        known = [(-1, a0)] + [(k, t) for k, t in enumerate(tm) if t is not None] + [(n, a1 - 0.45)]
+        for (k0, t0), (k1, t1) in zip(known, known[1:]):
+            for k in range(k0 + 1, k1):
+                tm[k] = t0 + (t1 - t0) * (k - k0) / (k1 - k0) if k0 >= 0 else t0 + (t1 - t0) * (k - k0 - 1) / (k1 - k0)
+        for k in range(1, n):
+            tm[k] = max(tm[k], tm[k - 1] + 0.14)
+        for (ws_, j), v in WORD_FIX.items():
+            if ws_ == round(a0, 2): tm[j] = v
+        out.append((ws, tm))
     return out
 
-LYR_CACHE = {}
-def lyric_layer(k):
-    if k not in LYR_CACHE:
-        img = rtl_line(LYRICS[k][2].replace(", ", "   "), 64)
-        canvas = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        canvas.alpha_composite(img, ((W - img.width) // 2, LYR_Y - img.height // 2))
-        a = np.asarray(canvas).astype(np.float32) / 255
-        sh = cv2.GaussianBlur(a[..., 3], (0, 0), 6)[..., None]
-        LYR_CACHE[k] = (a[..., :3][..., ::-1].copy(), a[..., 3:4].copy(), sh)
-    return LYR_CACHE[k]
+# manual corrections where the recogniser merged/misheard words (line start, word index) -> time
+WORD_FIX = {(131.45, 0): 131.62, (131.45, 1): 132.10, (139.45, 0): 139.58, (177.75, 0): 177.82,
+            (177.75, 1): 178.15, (177.75, 2): 178.50, (179.25, 1): 180.66, (21.20, 0): 21.30}
+
+WORDS = word_times()
+
+def word_img(txt, size, fill, stroke):
+    digit = txt.isdigit()
+    f = ImageFont.truetype(f"{S}/fonts/{'frank-latin' if digit else 'frank'}.woff2", size)
+    f.set_variation_by_axes([720])
+    kw = {} if digit else dict(direction="rtl")
+    bb = f.getbbox(txt, stroke_width=stroke, **kw); pad = 26
+    wdt, hgt = bb[2] - bb[0] + 2 * pad, int(size * 1.7) + 2 * pad
+    im = Image.new("RGBA", (wdt, hgt), (0, 0, 0, 0))
+    ImageDraw.Draw(im).text((pad - bb[0], pad + int(size * 0.32)), txt, font=f, fill=fill,
+                            stroke_width=stroke, stroke_fill=(40, 22, 8, 200), **kw)
+    return im, bb[2] - bb[0]
+
+LINE_CACHE = {}
+def line_words(k):
+    """list of word sprites for line k: (cream BGR, gold BGR, alpha, shadow, glow, cx, cy)"""
+    if k not in LINE_CACHE:
+        ws, _ = WORDS[k]
+        items = []
+        for w in ws:
+            imc, wid = word_img(w, LYR_SIZE, (252, 243, 226, 255), 3)
+            img, _ = word_img(w, LYR_SIZE, (255, 212, 128, 255), 3)
+            a = np.asarray(imc).astype(np.float32) / 255; g = np.asarray(img).astype(np.float32) / 255
+            al = a[..., 3]
+            sh = cv2.GaussianBlur(al, (0, 0), 7)
+            gl = cv2.GaussianBlur(al, (0, 0), 14)
+            items.append(dict(c=a[..., :3][..., ::-1].copy(), g=g[..., :3][..., ::-1].copy(), a=al, sh=sh, gl=gl, wid=wid))
+        space = LYR_SIZE * 0.34
+        tot = sum(it["wid"] for it in items) + space * (len(items) - 1)
+        x = W / 2 + tot / 2                      # right edge; RTL: first word rightmost
+        for it in items:
+            it["cx"] = x - it["wid"] / 2; x -= it["wid"] + space
+        LINE_CACHE[k] = items
+    return LINE_CACHE[k]
+
+def blit_word(f, it, al, hl, scale, dy):
+    c = it["c"] * (1 - hl) + it["g"] * hl if hl > 0.01 else it["c"]
+    planes = [c, it["a"][..., None], it["sh"][..., None], it["gl"][..., None]]
+    if abs(scale - 1) > 0.004:
+        planes = [cv2.resize(p, None, fx=scale, fy=scale, interpolation=cv2.INTER_LINEAR) for p in planes]
+        planes = [p if p.ndim == 3 else p[..., None] for p in planes]
+    c, a, sh, gl = planes
+    h, w = a.shape[:2]
+    x0 = int(round(it["cx"] - w / 2)); y0 = int(round(LYR_Y + dy - h / 2))
+    xa, ya, xb, yb = max(0, x0), max(0, y0), min(W, x0 + w), min(H, y0 + h)
+    if xa >= xb or ya >= yb: return
+    sl = (slice(ya - y0, yb - y0), slice(xa - x0, xb - x0))
+    reg = f[ya:yb, xa:xb]
+    reg *= 1 - np.minimum(sh[sl] * 1.25, 1) * 0.78 * al                   # soft dark shadow
+    if hl > 0.01:
+        reg[:] = 1 - (1 - reg) * (1 - gl[sl] * GOLD * 0.55 * hl * al)     # golden glow on the sung word
+    reg[:] = reg * (1 - a[sl] * al) + c[sl] * a[sl] * al
 
 def comp_lyrics(f, t):
     for k, (a0, a1, _) in enumerate(LYRICS):
-        if a0 - 0.35 <= t <= a1 + 0.35:
-            al = smooth((t - (a0 - 0.35)) / 0.35) * (1 - smooth((t - a1) / 0.35))
-            if al <= 0: continue
-            col, a, sh = lyric_layer(k)
-            f[:] = f * (1 - 0.75 * sh * al)
-            f[:] = f * (1 - a * al) + col * a * al
+        if not (a0 - 0.4 <= t <= a1 + 0.05): continue
+        out = 1 - smooth((t - (a1 - 0.3)) / 0.3)
+        if out <= 0: continue
+        ws, tm = WORDS[k]
+        items = line_words(k)
+        for j, it in enumerate(items):
+            ts = tm[j] - 0.07
+            if t < ts: break
+            p = smooth((t - ts) / 0.30)
+            nxt = tm[j + 1] if j + 1 < len(tm) else a1 - 0.3
+            hl = smooth((t - ts) / 0.15) * (1 - smooth((t - max(nxt, ts + 0.35)) / 0.45))
+            scale = 1 + 0.32 * (1 - p) ** 2
+            blit_word(f, it, p * out, hl, scale, 16 * (1 - p))
 
-LYR_BAND = (np.clip((yy - H * 0.80) / (H * 0.20), 0, 1) ** 1.2)[..., None]
+LYR_BAND = (np.clip((yy - H * 0.76) / (H * 0.24), 0, 1) ** 1.2)[..., None]
 def lyric_band_alpha(t):
     best = 0.0
     for a0, a1, _ in LYRICS:
         best = max(best, smooth((t - (a0 - 0.8)) / 0.8) * (1 - smooth((t - (a1 + 0.1)) / 0.8)))
     return best
 
+# ------------------------------------------------------------------ opening: photo wall + zoom into the first photo
+OPEN_LAND = 7.0                        # zoom lands exactly on the first card
+TW, TH, GAP, COLS, ROWS = 480, 270, 14, 12, 10
+FOCUS = 115
+def wall_order():
+    ids = []
+    for c in CARDS:
+        for n in c["ids"]:
+            if n not in ids: ids.append(n)
+    ids.remove(FOCUS)
+    slot = 4 * COLS + 6
+    return ids[:slot] + [FOCUS] + ids[slot:]
+
+def tile_rect(idx):
+    r, c = divmod(idx, COLS)
+    return c * (TW + GAP), r * (TH + GAP)
+WALL_W, WALL_H = COLS * (TW + GAP) - GAP, ROWS * (TH + GAP) - GAP
+
+def tile_crop(n, tw, th):
+    img, faces = load_photo(n)
+    h, w = img.shape[:2]; A = tw / th
+    ww, wh = (h * A, h) if w / h > A else (w, w / A)
+    sb = safe_box(img, faces)
+    if sb is None or ((sb[2] - sb[0]) <= ww * 1.02 and (sb[3] - sb[1]) <= wh * 1.02):
+        cx, cy = ((sb[0] + sb[2]) / 2, (sb[1] + sb[3]) / 2) if sb else (w / 2, h / 2)
+        x = min(max(cx - ww / 2, 0), w - ww); y = min(max(cy - wh / 2, 0), h - wh)
+        return cv2.resize(img[int(y):int(y + wh), int(x):int(x + ww)], (tw, th), interpolation=cv2.INTER_AREA)
+    # whole photo on a blurred copy of itself (no faces cut)
+    bgk = cv2.resize(img[int((h - wh) / 2):int((h + wh) / 2), int((w - ww) / 2):int((w + ww) / 2)], (tw // 8, th // 8), interpolation=cv2.INTER_AREA)
+    bg = (cv2.resize(cv2.GaussianBlur(bgk, (0, 0), 2), (tw, th)).astype(np.float32) * 0.45).astype(np.uint8)
+    s = min(tw / w, th / h); nw, nh = int(w * s), int(h * s)
+    bg[(th - nh) // 2:(th - nh) // 2 + nh, (tw - nw) // 2:(tw - nw) // 2 + nw] = cv2.resize(img, (nw, nh), interpolation=cv2.INTER_AREA)
+    return bg
+
+def build_wall():
+    """precompute the photo wall at 2x tile resolution + mip levels (mode 'wall')"""
+    sc = 2
+    big = np.empty((WALL_H * sc, WALL_W * sc, 3), np.uint8); big[:] = (14, 20, 26)
+    for idx, n in enumerate(wall_order()):
+        x, y = tile_rect(idx)
+        if n == FOCUS: continue
+        big[y * sc:(y + TH) * sc, x * sc:(x + TW) * sc] = tile_crop(n, TW * sc, TH * sc)
+        load_photo.cache_clear()
+    np.save(f"{S}/wall0.npy", big)
+    np.save(f"{S}/wall1.npy", cv2.resize(big, (WALL_W, WALL_H), interpolation=cv2.INTER_AREA))
+    np.save(f"{S}/wall2.npy", cv2.resize(big, (WALL_W // 2, WALL_H // 2), interpolation=cv2.INTER_AREA))
+    np.save(f"{S}/wall3.npy", cv2.resize(big, (WALL_W // 4, WALL_H // 4), interpolation=cv2.INTER_AREA))
+
+WALL = {}
+FOCUS_IMG = None
+def wall_view(t):
+    global FOCUS_IMG
+    if not WALL:
+        for k, sc in ((0, 2), (1, 1), (2, 0.5), (3, 0.25)):
+            WALL[sc] = np.load(f"{S}/wall{k}.npy", mmap_mode="r")
+    if FOCUS_IMG is None:
+        FOCUS_IMG = (np.clip(render_card(0, OPEN_LAND), 0, 1) * 255 + 0.5).astype(np.uint8)
+    fx, fy = tile_rect(wall_order().index(FOCUS))
+    p = np.array([fx + TW / 2, fy + TH / 2]); c0 = np.array([WALL_W / 2, WALL_H / 2])
+    w0, we = 4300.0, float(TW)
+    # slow drift-in under the title, then an accelerating glide into the first photo
+    if t < 4.6:
+        u = 0.20 * t / 4.6
+    else:
+        s = min((t - 4.6) / (OPEN_LAND - 4.6), 1); m0 = 0.0435 * (OPEN_LAND - 4.6) / 0.80
+        u = 0.20 + 0.80 * ((s ** 3 - 2 * s ** 2 + s) * m0 + (-2 * s ** 3 + 3 * s ** 2))
+    vw = w0 * (we / w0) ** u
+    cen = p + (c0 - p) * (vw - we) / (w0 - we)
+    vh = vw * H / W
+    vx, vy = cen[0] - vw / 2, cen[1] - vh / 2
+    k = W / vw                                   # screen px per wall unit
+    sc = 2 if k > 1.2 else 1 if k > 0.6 else 0.5 if k > 0.3 else 0.25
+    src = WALL[sc]
+    # crop the needed region then warp (keeps memory traffic small)
+    x0 = max(int(vx * sc) - 2, 0); y0 = max(int(vy * sc) - 2, 0)
+    x1 = min(int((vx + vw) * sc) + 3, src.shape[1]); y1 = min(int((vy + vh) * sc) + 3, src.shape[0])
+    reg = np.ascontiguousarray(src[y0:y1, x0:x1])
+    kk = k / sc
+    M = np.float32([[kk, 0, -(vx * sc - x0) * kk], [0, kk, -(vy * sc - y0) * kk]])
+    f = cv2.warpAffine(reg, M, (W, H), flags=cv2.INTER_LINEAR if kk > 0.7 else cv2.INTER_AREA,
+                       borderMode=cv2.BORDER_CONSTANT, borderValue=(14, 20, 26))
+    # the first photo is drawn at full resolution so the landing is crisp and seamless
+    fs = TW * k / W
+    M2 = np.float32([[fs, 0, (fx - vx) * k], [0, fs, (fy - vy) * k]])
+    src2 = FOCUS_IMG
+    if fs < 0.5:
+        r = max(fs / 0.7, 0.1); src2 = cv2.resize(FOCUS_IMG, None, fx=r, fy=r, interpolation=cv2.INTER_AREA)
+        M2[0, 0] = M2[1, 1] = fs / r
+    cv2.warpAffine(src2, M2, (W, H), dst=f, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_TRANSPARENT)
+    return f.astype(np.float32) * (1 / 255.0)
+
+def title_scale(t):
+    return 1.0 + 0.06 * smooth(t / 5.0) + 0.55 * smooth((t - 4.4) / 2.2) ** 2
+
+def comp_title(f, t, a):
+    col, al, gal = layers()[0]
+    s = title_scale(t)
+    if abs(s - 1) > 0.003:
+        M = np.float32([[s, 0, W / 2 * (1 - s)], [0, s, H * 0.5 * (1 - s)]])
+        wp = lambda x: cv2.warpAffine(x, M, (W, H), flags=cv2.INTER_LINEAR)
+        col = wp(col); al = wp(al)[..., None]; gal = wp(gal)[..., None]
+    comp_text(f, (col, al, gal), a)
+
 # ------------------------------------------------------------------ frame
 def frame(i):
     t = i / FPS
     vis = [k for k, c in enumerate(CARDS) if c["vs"] <= t < c["ve"]]
     f = np.zeros((H, W, 3), np.float32)
-    if vis:
+    if t < OPEN_LAND:
+        f = wall_view(t) * smooth(t / 1.4)
+        f *= 1 - 0.42 * smooth((t - 0.3) / 1.5) * (1 - smooth((t - 4.4) / 1.8))   # dim the wall under the title
+    elif vis:
         if len(vis) == 1:
             k = vis[0]; c = CARDS[k]
             f = render_card(k, t)
-            if k == 0:
-                f *= smooth((t - FIRST_IN) / 2.4)
         else:
             a_, b_ = vis[0], vis[-1]; cb = CARDS[b_]
             q = np.clip((t - cb["vs"]) / max(cb["Tin"], 1e-3), 0, 1); s = smooth(q)
@@ -440,8 +618,6 @@ def frame(i):
                 fa = render_card(a_, t, blur=10 * s); fb = render_card(b_, t, blur=10 * (1 - s))
             else:
                 fa = render_card(a_, t); fb = render_card(b_, t)
-            if a_ == 0:
-                fa *= smooth((t - FIRST_IN) / 2.4)
             f = fa * (1 - s) + fb * s
             if tr == "dip":
                 f *= 1 - 0.55 * math.sin(math.pi * q)
@@ -453,13 +629,13 @@ def frame(i):
     f *= VIGNETTE
     add_particles(f, t, particle_level(t))
     title, end = layers()
-    if t < TITLE_END + 0.1:
-        a = smooth((t - 0.6) / 1.8) * (1 - smooth((t - (TITLE_END - 1.6)) / 1.6))
+    if t < OPEN_LAND:
+        a = smooth((t - 0.5) / 1.6) * (1 - smooth((t - 4.7) / 1.7))
         if a > 0:
-            comp_text(f, title, a)
+            comp_title(f, t, a)
     lb = lyric_band_alpha(t)
     if lb > 0:
-        f *= 1 - 0.42 * LYR_BAND * lb
+        f *= 1 - 0.5 * LYR_BAND * lb
         comp_lyrics(f, t)
     if t >= END_TEXT_IN:
         a = smooth((t - END_TEXT_IN) / 2.2)
@@ -480,6 +656,11 @@ if __name__ == "__main__":
         missing = sorted(set(range(1, 119)) - set(used)); print("not used:", missing)
         for c in CARDS:
             print(f'{c["start"]:7.2f}-{c["end"]:7.2f} ({c["end"]-c["start"]:4.2f}s) {c["ids"]} {c["tr_in"]} T={c["Tin"]:.2f}')
+    elif mode == "wall":
+        build_wall()
+    elif mode == "words":
+        for (a0, a1, txt), (ws, tm) in zip(LYRICS, WORDS):
+            print(f"{a0:6.2f}-{a1:6.2f}", "  ".join(f"{w}@{x:.2f}" for w, x in zip(ws, tm)))
     elif mode == "stills":
         for t in map(float, sys.argv[2].split(",")):
             cv2.imwrite(f"{S}/stills/t{t:07.2f}.jpg", frame(int(t * FPS)), [cv2.IMWRITE_JPEG_QUALITY, 88])
