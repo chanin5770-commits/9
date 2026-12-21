@@ -6,13 +6,13 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 S = os.environ.get("S", "/tmp/claude-0/s/836581576181/scratchpad")
 W, H, FPS = 1920, 1080, 30
-AUDIO = f"{S}/song.mp3"
-SONG_DUR = 202.59
-OFF = 200.6                 # the song plays twice: second play starts here (after the first one's music ends)
+AUDIO = f"{S}/song3/final.wav"
+SONG_DUR = 201.334
+OFF = 199.8                 # the song plays twice: second play starts here (after the first one's music ends)
 AUDIO_DUR = OFF + SONG_DUR
 NFRAMES = int(round(AUDIO_DUR * FPS))
 P = json.load(open(f"{S}/prep.json"))
-BEATS = np.load(f"{S}/beats.npy")
+BEATS = np.load(f"{S}/song3/beats.npy")
 BEATS = np.concatenate([BEATS[BEATS < OFF - 0.2], BEATS + OFF])
 PULSES = BEATS[1::2]  # stronger half-time pulse (~81 BPM)
 
@@ -48,12 +48,26 @@ HERO = {115,53,3,8,13,14,21,32,87,54,27,24,77,70,72,79,91,74,78,92,99}
 TITLE_END = 6.8      # title visible ~0.6 .. 6.8
 FIRST_IN = 10.0       # opening zoom lands on the first photo
 END_TEXT_IN = OFF + 192.2
-FADE_OUT = (OFF + 199.3, OFF + 201.9)
+FADE_OUT = (OFF + 198.2, OFF + 200.9)
 LAST_IN = OFF + 190.3       # last photo (with the closing words)
 CYCLE = ["page", "turbo", "dissolve", "train", "light", "spiral", "page", "blur", "trainr", "dissolve", "turbo", "light", "page", "spiral", "train", "dissolve"]
 TDUR = dict(page=1.15, turbo=0.7, train=0.8, trainr=0.8, spiral=1.0, dissolve=0.9, light=1.0, blur=0.9, dip=1.0)
 
-BOOK_BEFORE = {14, 54, 111, 44, 77, 76}      # chapter breaks: back into the album, turn a page
+# ---- presentation order (= chronological), all photos; extra uploads placed beside their twins
+def presentation_order():
+    seq = []
+    for n in range(1, 119):
+        if n in (35, 67): continue          # 35 is shown at 19's place (same photo), 67 == 50
+        if n == 19: seq.append(35); continue
+        if n == 70: seq.append(["B", 70, 121]); continue
+        if n == 73: seq.append(["B", 73, 122]); seq.append(120); continue
+        if n == 84: seq.append(["B", 84, 93]); continue
+        if n == 93: continue
+        seq.append(n)
+        if n == 117: seq.append(119)
+    return seq
+SECTIONS = [dict(cards=presentation_order())]
+BOOK_BEFORE = {17, 34, 51, 68, 86, 103}      # chapter breaks: back into the album, turn a page
 def build_timeline():
     flat = []
     for sec in SECTIONS:
@@ -68,7 +82,7 @@ def build_timeline():
     for k, c in enumerate(seq):
         if c.get("kind") == "book":
             c.update(A=seq[k - 1]["ids"][0], P=seq[k - 2]["ids"][0], B=seq[k + 1]["ids"][0], C=seq[k + 2]["ids"][0])
-    t0, t1 = snap(11.6), snap(388.2)
+    t0, t1 = snap(11.6), snap(OFF + 186.4)
     fixed = {"book": 5.0}
     def base(c): return fixed["book"] if c.get("kind") else (4.4 if c["burst"] else None)
     nb = sum(base(c) or 0 for c in seq); nc = sum(1 for c in seq if base(c) is None)
@@ -402,37 +416,45 @@ def _norm(w):
     return re.sub(r"[^\u05d0-\u05ea0-9]", "", w)
 
 def word_times():
-    """per-line word start times: written words aligned to Hebrew ASR word timestamps"""
+    """global alignment of every written lyric word (in sung order) to the Hebrew ASR words of the final song"""
     from difflib import SequenceMatcher
-    asr = [(w["w"].strip(), w["s"]) for s in json.load(open(f"{S}/asr_turbo.json")) for w in s["words"]]
-    out = []
-    for a0, a1, txt in LYRICS:
-        ws = [w for w in txt.replace(",", "").split()]
-        cand = [(w, s) for w, s in asr if a0 - 0.3 <= s < a1 - 0.15]
-        n, m = len(ws), len(cand)
-        sim = [[SequenceMatcher(None, _norm(ws[i]), _norm(cand[j][0])).ratio() for j in range(m)] for i in range(n)]
-        D = [[0.0] * (m + 1) for _ in range(n + 1)]
-        for i in range(n - 1, -1, -1):
-            for j in range(m - 1, -1, -1):
-                best = max(D[i + 1][j], D[i][j + 1])
-                if sim[i][j] >= 0.34: best = max(best, sim[i][j] + D[i + 1][j + 1])
-                D[i][j] = best
-        tm = [None] * n; i = j = 0
-        while i < n and j < m:
-            if sim[i][j] >= 0.34 and abs(D[i][j] - (sim[i][j] + D[i + 1][j + 1])) < 1e-9:
-                tm[i] = max(cand[j][1], a0 - 0.1); i += 1; j += 1
-            elif D[i][j] == D[i + 1][j]: i += 1
-            else: j += 1
-        # fill unmatched words by interpolation
-        known = [(-1, a0)] + [(k, t) for k, t in enumerate(tm) if t is not None] + [(n, a1 - 0.45)]
-        for (k0, t0), (k1, t1) in zip(known, known[1:]):
-            for k in range(k0 + 1, k1):
-                tm[k] = t0 + (t1 - t0) * (k - k0) / (k1 - k0) if k0 >= 0 else t0 + (t1 - t0) * (k - k0 - 1) / (k1 - k0)
-        for k in range(1, n):
-            tm[k] = max(tm[k], tm[k - 1] + 0.14)
-        for (ws_, j), v in WORD_FIX.items():
-            if ws_ == round(a0, 2): tm[j] = v
-        out.append((ws, tm))
+    asr = [(w["w"].strip(), w["s"], w["e"]) for s in json.load(open(f"{S}/song3/asr.json")) for w in s["words"] if w["s"] > 6.0]
+    lines = [txt.replace(",", "").split() for _, _, txt in LYRICS]
+    flat = [(li, wi, w) for li, ws in enumerate(lines) for wi, w in enumerate(ws)]
+    n, m = len(flat), len(asr)
+    sim = np.array([[SequenceMatcher(None, _norm(fw[2]), _norm(aw[0])).ratio() for aw in asr] for fw in flat])
+    D = np.zeros((n + 1, m + 1))
+    for i in range(n - 1, -1, -1):
+        for j in range(m - 1, -1, -1):
+            best = max(D[i + 1][j], D[i][j + 1])
+            if sim[i, j] >= 0.34: best = max(best, sim[i, j] + D[i + 1][j + 1])
+            D[i][j] = best
+    tm = [None] * n; te = [None] * n; i = j = 0
+    while i < n and j < m:
+        if sim[i, j] >= 0.34 and abs(D[i][j] - (sim[i, j] + D[i + 1][j + 1])) < 1e-9:
+            tm[i], te[i] = asr[j][1], asr[j][2]; i += 1; j += 1
+        elif D[i][j] == D[i + 1][j]: i += 1
+        else: j += 1
+    known = [k for k in range(n) if tm[k] is not None]
+    for k in range(n):
+        if tm[k] is None:
+            p = max([q for q in known if q < k], default=None); nx = min([q for q in known if q > k], default=None)
+            if p is None: tm[k] = tm[nx] - 0.4 * (nx - k)
+            elif nx is None: tm[k] = tm[p] + 0.5 * (k - p)
+            else: tm[k] = tm[p] + (tm[nx] - tm[p]) * (k - p) / (nx - p)
+            te[k] = tm[k] + 0.4
+    for k in range(1, n):
+        tm[k] = max(tm[k], tm[k - 1] + 0.14)
+    out, new = [], []
+    for li, ws in enumerate(lines):
+        ks = [k for k in range(n) if flat[k][0] == li]
+        out.append((ws, [tm[k] for k in ks]))
+    for li in range(len(lines)):
+        a0 = out[li][1][0] - 0.3
+        last_end = max(te[k] for k in range(n) if flat[k][0] == li)
+        nxt = out[li + 1][1][0] - 0.35 if li + 1 < len(lines) else 1e9
+        new.append((a0, min(nxt, last_end + 1.4), LYRICS[li][2]))
+    LYRICS[:] = new
     return out
 
 # manual corrections where the recogniser merged/misheard words (line start, word index) -> time
@@ -1078,7 +1100,7 @@ def special_frame(ci, t):
 
 # polaroids that gather on the last page (recent family photos), landing on the beat
 E0 = [c for c in CARDS if c.get("kind") == "end"][0]["start"]
-_pl = [(91, 400, 420, -6), (92, 1090, 460, 5), (78, 760, 1010, -2), (74, 420, 1560, 4), (76, 1090, 1540, -5)]
+_pl = [(3, 400, 420, -6), (31, 1090, 460, 5), (58, 760, 1010, -2), (87, 420, 1560, 4), (108, 1090, 1540, -5)]
 for i, (n, cx, cy, r) in enumerate(_pl):
     POLAROIDS.append(dict(n=n, cx=cx, cy=cy, rot=r, t=snap(E0 + 1.8 + i * 0.75) - 0.3))
 END_TEXT_IN = E0 + 5.4
