@@ -2,3 +2,5 @@ node_modules/
 dist/stills/
 dist/work/
 birthday-60/*.mp4
+birthday-60/karaoke/*.mp3
+birthday-60/karaoke/*.mp4
