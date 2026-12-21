@@ -7,10 +7,13 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 S = os.environ.get("S", "/tmp/claude-0/s/836581576181/scratchpad")
 W, H, FPS = 1920, 1080, 30
 AUDIO = f"{S}/song.mp3"
-AUDIO_DUR = 202.59
+SONG_DUR = 202.59
+OFF = 200.6                 # the song plays twice: second play starts here (after the first one's music ends)
+AUDIO_DUR = OFF + SONG_DUR
 NFRAMES = int(round(AUDIO_DUR * FPS))
 P = json.load(open(f"{S}/prep.json"))
 BEATS = np.load(f"{S}/beats.npy")
+BEATS = np.concatenate([BEATS[BEATS < OFF - 0.2], BEATS + OFF])
 PULSES = BEATS[1::2]  # stronger half-time pulse (~81 BPM)
 
 def snap(t):
@@ -43,35 +46,40 @@ SECTIONS = [
 SECTION_ENTRY = ["light","light","light","dip","dissolve","light","blur","light","light"]
 HERO = {115,53,3,8,13,14,21,32,87,54,27,24,77,70,72,79,91,74,78,92,99}
 TITLE_END = 6.8      # title visible ~0.6 .. 6.8
-FIRST_IN = 8.0       # opening zoom lands on the first photo
-END_TEXT_IN = 192.2
-FADE_OUT = (199.3, 201.9)
+FIRST_IN = 10.0       # opening zoom lands on the first photo
+END_TEXT_IN = OFF + 192.2
+FADE_OUT = (OFF + 199.3, OFF + 201.9)
+LAST_IN = OFF + 190.3       # last photo (with the closing words)
+CYCLE = ["turbo", "dissolve", "train", "spiral", "light", "train", "blur", "turbo", "spiral", "dissolve", "trainr", "light"]
+TDUR = dict(turbo=0.7, train=0.8, trainr=0.8, spiral=1.0, dissolve=0.9, light=1.0, blur=0.9, dip=1.0)
 
 def build_timeline():
-    cards = []
+    """every photo on its own card (~3.3-3.5 s), near-identical pairs melt inside one card"""
+    items = []
     for si, sec in enumerate(SECTIONS):
-        items = sec["cards"]
-        w = [ (1.8 if isinstance(c, list) else 1.4 if isinstance(c, tuple) else (1.6 if c in HERO else 1.0)) for c in items ]
-        t0, t1 = sec["t0"], sec["t1"]
-        tot = sum(w); acc = 0; bounds = [t0]
-        for k in range(len(items) - 1):
-            acc += w[k]
-            b = snap(t0 + (t1 - t0) * acc / tot)
-            b = b if b >= bounds[-1] + 1.3 else float(PULSES[PULSES >= bounds[-1] + 1.3][0])
-            bounds.append(b)
-        bounds.append(t1)
-        for k, c in enumerate(items):
-            tr = SECTION_ENTRY[si] if k == 0 else sec["tr"][(k - 1) % len(sec["tr"])]
-            cards.append(dict(ids=(c[1:] if isinstance(c, list) else list(c) if isinstance(c, tuple) else [c]), burst=isinstance(c, list), start=bounds[k],
-                              end=bounds[k + 1], T=sec["T"], tr_in=tr, sec=si))
-    # transition lengths at each boundary
+        for c in sec["cards"]:
+            if isinstance(c, list): items.append((c[1:], True))
+            elif isinstance(c, tuple): items += [([n], False) for n in c]
+            else: items.append(([c], False))
+    first, mid, last = items[0], items[1:-1], items[-1]
+    t0 = snap(13.2); t1 = LAST_IN
+    w = [1.45 if bu else 1.0 for _, bu in mid]
+    tot = sum(w); acc = 0; bounds = [t0]
+    for k in range(len(mid) - 1):
+        acc += w[k]
+        b = snap(t0 + (t1 - t0) * acc / tot)
+        if b < bounds[-1] + 2.6: b = float(PULSES[PULSES >= bounds[-1] + 2.6][0])
+        bounds.append(b)
+    bounds.append(t1)
+    cards = [dict(ids=first[0], burst=False, start=0.0, end=t0, tr_in="light", sec=0)]
+    for k, (ids, bu) in enumerate(mid):
+        cards.append(dict(ids=ids, burst=bu, start=bounds[k], end=bounds[k + 1], tr_in=CYCLE[k % len(CYCLE)], sec=1))
+    cards.append(dict(ids=last[0], burst=False, start=t1, end=AUDIO_DUR, tr_in="light", sec=2))
+    cards[-1]["Tin"] = 1.8
     for i, c in enumerate(cards):
-        if i == 0:
-            c["Tin"] = 0; continue
-        prev = cards[i - 1]
-        T = max(c["T"], prev["T"]) if c["sec"] != prev["sec"] else c["T"]
-        T = min(T, 0.6 * min(c["end"] - c["start"], prev["end"] - prev["start"]))
-        c["Tin"] = T
+        if i == 0: c["Tin"] = 0; continue
+        T = c.get("Tin", TDUR[c["tr_in"]])
+        c["Tin"] = min(T, 0.45 * min(c["end"] - c["start"], cards[i - 1]["end"] - cards[i - 1]["start"]))
     for i, c in enumerate(cards):
         c["vs"] = c["start"] - c["Tin"] / 2
         c["ve"] = c["end"] + (cards[i + 1]["Tin"] / 2 if i + 1 < len(cards) else 0)
@@ -300,7 +308,7 @@ def sprite(r):
 
 def particle_level(t):
     if t < 9: return 1.2
-    if t > 189: return 1.6
+    if t > OFF + 189: return 1.6
     if 85 < t < 100: return 1.1
     return 0.65
 
@@ -419,6 +427,8 @@ WORD_FIX = {(131.45, 0): 131.62, (131.45, 1): 132.10, (139.45, 0): 139.58, (177.
             (177.75, 1): 178.15, (177.75, 2): 178.50, (179.25, 1): 180.66, (21.20, 0): 21.30}
 
 WORDS = word_times()
+LYRICS = LYRICS + [(a0 + OFF, a1 + OFF, x) for a0, a1, x in LYRICS]
+WORDS = WORDS + [(ws, [x + OFF for x in tm]) for ws, tm in WORDS]
 
 def word_img(txt, size, fill, stroke):
     digit = txt.isdigit()
@@ -496,8 +506,8 @@ def lyric_band_alpha(t):
     return best
 
 # ------------------------------------------------------------------ opening: photo wall + zoom into the first photo
-OPEN_LAND = 8.0                        # zoom lands exactly on the first card
-WALL_IN = 5.0                          # photo wall starts (under the logo zoom)
+OPEN_LAND = 10.0                        # zoom lands exactly on the first card
+WALL_IN = 6.2                          # photo wall starts (under the logo zoom)
 TW, TH, GAP, COLS, ROWS = 480, 270, 14, 12, 10
 FOCUS = 115
 def wall_order():
@@ -591,8 +601,8 @@ def logo_view(t):
     if LOGO is None:
         LOGO = cv2.imread(f"{S}/logo/logo.jpg").astype(np.float32) / 255
     lh, lw = LOGO.shape[:2]
-    base = 1040 / lh
-    z = base * (1 + 0.04 * smooth(t / 5.0)) * math.exp(math.log(3.2) * smooth((t - 4.9) / 1.9) ** 1.6)
+    base = 960 / lh                         # whole logo, with a margin all round, never cropped
+    z = base * (0.97 + 0.03 * smooth(t / 6.5))
     fx, fy = lw * 0.5, lh * 0.475           # centre of the "60"
     M = np.float32([[z, 0, W / 2 - fx * z], [0, z, H / 2 - fy * z]])
     return cv2.warpAffine(LOGO, M, (W, H), flags=cv2.INTER_CUBIC if z > 1 else cv2.INTER_AREA,
@@ -610,13 +620,75 @@ def comp_title(f, t, a):
         col = wp(col); al = wp(al)[..., None]; gal = wp(gal)[..., None]
     comp_text(f, (col, al, gal), a)
 
+# ------------------------------------------------------------------ dynamic transitions
+BG_DARK = np.array([0.05, 0.065, 0.08], np.float32)
+def affine(img, s, ang, cx, cy):
+    M = cv2.getRotationMatrix2D((W / 2, H / 2), ang, s)
+    M[0, 2] += cx - W / 2; M[1, 2] += cy - H / 2
+    out = cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0))
+    m = cv2.warpAffine(np.ones((H // 4, W // 4), np.float32), np.float32([[M[0, 0], M[0, 1], M[0, 2] / 4], [M[1, 0], M[1, 1], M[1, 2] / 4]]),
+                       (W // 4, H // 4), flags=cv2.INTER_LINEAR)
+    return out, cv2.resize(m, (W, H), interpolation=cv2.INTER_LINEAR)[..., None]
+
+def zoom_blur(img, s, spread, n=6):
+    acc = np.zeros_like(img)
+    sm = cv2.resize(img, (W // 2, H // 2), interpolation=cv2.INTER_AREA)
+    for k in range(n):
+        z = s * (1 + spread * k / (n - 1))
+        M = np.float32([[z, 0, W / 4 * (1 - z)], [0, z, H / 4 * (1 - z)]])
+        acc_k = cv2.warpAffine(sm, M, (W // 2, H // 2), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        acc[:H // 2, :W // 2] += acc_k
+    out = cv2.resize(acc[:H // 2, :W // 2] / n, (W, H), interpolation=cv2.INTER_LINEAR)
+    sharp_w = max(0.0, 1 - spread * 6)
+    if sharp_w > 0:
+        M = np.float32([[s, 0, W / 2 * (1 - s)], [0, s, H / 2 * (1 - s)]])
+        out = out * (1 - sharp_w) + cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT) * sharp_w
+    return out
+
+def tr_turbo(fa, fb, q):
+    """turbo: rush forward through the photo with a radial zoom blur and a golden flash"""
+    e = q * q * (3 - 2 * q); sp = math.sin(math.pi * q)
+    if q < 0.5:
+        f = zoom_blur(fa, 1 + 1.4 * (q / 0.5) ** 2, 0.35 * sp)
+    else:
+        f = zoom_blur(fb, 1 + 0.8 * ((1 - q) / 0.5) ** 2, 0.35 * sp)
+    fl = smooth(1 - abs(q - 0.5) / 0.18) * 0.55
+    return 1 - (1 - f) * (1 - fl * GOLD)
+
+def tr_train(fa, fb, q, sign=1):
+    """train: the photos ride past like carriages, with a gap and a speed blur"""
+    e = q * q * (3 - 2 * q)
+    gap = 90
+    sc = 1 - 0.14 * math.sin(math.pi * q)
+    speed = 6 * q * (1 - q)                   # derivative of smoothstep
+    off = sign * e * (W * sc + gap)
+    f = np.empty_like(fa); f[:] = BG_DARK
+    for img, x in ((fa, off), (fb, off - sign * (W * sc + gap))):
+        k = int(speed * 34) * 2 + 1
+        src = cv2.blur(img, (k, 1)) if k > 2 else img
+        M = np.float32([[sc, 0, W / 2 * (1 - sc) + x], [0, sc, H / 2 * (1 - sc)]])
+        cv2.warpAffine(src, M, (W, H), dst=f, flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_TRANSPARENT)
+    return f
+
+def tr_spiral(fa, fb, q):
+    """spiral: the old photo whirls away, the new one turns in"""
+    e = q * q * (3 - 2 * q)
+    back, _ = affine(fb, 1.38 - 0.38 * e, -12 * (1 - e), W / 2, H / 2)
+    th = 2.4 * e
+    a, m = affine(fa, max(1 - 0.92 * e ** 1.2, 0.02), 220 * e ** 1.3, W / 2 + 260 * e * math.cos(th), H / 2 - 180 * e * math.sin(th))
+    al = m * (1 - smooth((q - 0.7) / 0.3))
+    back = back * (1 - 0.35 * math.sin(math.pi * q) * al.mean())
+    return back * (1 - al) + a * al
+
+FANCY = dict(turbo=tr_turbo, train=tr_train, trainr=lambda a, b, q: tr_train(a, b, q, -1), spiral=tr_spiral)
+
 # ------------------------------------------------------------------ frame
 def frame(i):
     t = i / FPS
     vis = [k for k, c in enumerate(CARDS) if c["vs"] <= t < c["ve"]]
     f = np.zeros((H, W, 3), np.float32)
     if t < OPEN_LAND:
-        la = 1 - smooth((t - 5.5) / 1.1)
+        la = 1 - smooth((t - 6.2) / 1.3)
         if la > 0:
             f = logo_view(t) * smooth(t / 1.2)
         if la < 1:
@@ -633,7 +705,10 @@ def frame(i):
                 fa = render_card(a_, t, blur=10 * s); fb = render_card(b_, t, blur=10 * (1 - s))
             else:
                 fa = render_card(a_, t); fb = render_card(b_, t)
-            f = fa * (1 - s) + fb * s
+            if tr in FANCY:
+                f = FANCY[tr](fa, fb, q)
+            else:
+                f = fa * (1 - s) + fb * s
             if tr == "dip":
                 f *= 1 - 0.55 * math.sin(math.pi * q)
             if tr == "light":
@@ -684,8 +759,10 @@ if __name__ == "__main__":
                "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "4.2", "-x264-params", "keyint=60",
                out]
         p = subprocess.Popen(cmd, stdin=subprocess.PIPE)
-        with Pool(4) as pool:
-            for k, b in enumerate(pool.imap(frame_bytes, range(a0, a1), chunksize=6)):
-                p.stdin.write(b)
-                if k % 300 == 0: print("frame", a0 + k, flush=True)
+        with Pool(4, maxtasksperchild=400) as pool:      # bounded backlog: render in batches
+            B = 96
+            for s0 in range(a0, a1, B):
+                for b in pool.map(frame_bytes, range(s0, min(s0 + B, a1)), chunksize=4):
+                    p.stdin.write(b)
+                if (s0 - a0) % 960 == 0: print("frame", s0, flush=True)
         p.stdin.close(); p.wait()
