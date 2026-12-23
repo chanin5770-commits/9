@@ -770,12 +770,12 @@
   }
 
   // ======================= TIMELINE =======================
-  // Timeline for the song (152 BPM, 2:46). Bars: 27 chorus, 57 dip, 60 peak, 73 break, 82 final section.
+  // Timeline for the song (152 BPM, 2:56). Bars: 30 chorus, 55 dip, 64 peak, 88 dip, 89 final section.
   const AM = 'עמיחי';
   const PLAN = [
-    [4, { kind: 'full', img: 'ami_color', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.45, cap: 'עמיחי צובע את האות ח׳', capY: 1760, trans: 'curtain' }],
-    [4, { kind: 'full', img: 'ami_crownmake', z0: 1.04, z1: 1.14, fx: 0.5, fy: 0.35, fy1: 0.5, cap: 'מכין כתר מלכותי', capY: 1760, trans: 'goldWipe' }],
-    [4, { kind: 'full', img: 'ami_point', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.4, fy1: 0.3, cap: 'המלך מצביע על האותיות', capY: 1760, trans: 'album' }],
+    [5, { kind: 'full', img: 'ami_color', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.45, cap: 'עמיחי צובע את האות ח׳', capY: 1760, trans: 'curtain' }],
+    [5, { kind: 'full', img: 'ami_crownmake', z0: 1.04, z1: 1.14, fx: 0.5, fy: 0.35, fy1: 0.5, cap: 'מכין כתר מלכותי', capY: 1760, trans: 'goldWipe' }],
+    [5, { kind: 'full', img: 'ami_point', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.4, fy1: 0.3, cap: 'המלך מצביע על האותיות', capY: 1760, trans: 'album' }],
     [4, { kind: 'object', who: AM, img: 'ami_bamba', z: 1.15, fx: 0.5, fy: 0.4, ou: 0.52, ov: 0.62, or: 170, first: 'חֲ', rest: 'טִיף בַּמְבָּה', trans: 'portal' }],
     [4, { kind: 'object', who: AM, img: 'ami_chitat', z: 1.15, fx: 0.5, fy: 0.38, ou: 0.53, ov: 0.52, or: 150, first: 'חִ', rest: 'תַּ״ת', trans: 'zoom' }],
     [4, { kind: 'object', who: AM, img: 'ami_belt', z: 1.15, fx: 0.5, fy: 0.38, ou: 0.55, ov: 0.56, or: 240, first: 'חֲ', rest: 'גוֹרָה', trans: 'sparkle' }],
@@ -785,14 +785,14 @@
     [3, { kind: 'full', img: 'ami_give', z0: 1.0, z1: 1.08, fx: 0.45, fy: 0.4, cap: 'עמיחי מחלק חטיפים לחברים', capY: 1780, trans: 'curtain' }],
     [3, { kind: 'pair', imgs: ['tiles1', 'tiles2'], cap: 'עמיחי יצר את האות ח׳', trans: 'zoom' }],
     [2, { kind: 'full', img: 'blocks_red', z0: 1.0, z1: 1.12, fx: 0.45, fy: 0.45, cap: 'ח׳ מקוביות', capY: 1760, trans: 'sparkle' }],
-    [3, { kind: 'full', img: 'floor', z0: 1.0, z1: 1.08, fx: 0.5, fy: 0.45, cap: 'יוצרים ח׳ בגוף', capY: 1780, trans: 'dissolve' }],
+    [4, { kind: 'full', img: 'floor', z0: 1.0, z1: 1.08, fx: 0.5, fy: 0.45, cap: 'יוצרים ח׳ בגוף', capY: 1780, trans: 'dissolve' }],
     [3, { kind: 'stack', imgs: ['train1', 'train2'], f: [[0.5, 0.5], [0.5, 0.5]], cap: 'רכבת של שמחה!', trans: 'goldWipe' }],
     [3, { kind: 'single', img: 'train3', fx: 0.5, fy: 0.5, cap: 'כל הגן חוגג!', trans: 'portal' }],
     [3, { kind: 'stack', imgs: ['yarn1', 'yarn2'], f: [[0.5, 0.5], [0.5, 0.5]], cap: 'מדביקים חוטים על ח׳', trans: 'zoom' }],
     [3, { kind: 'stack', imgs: ['yarn3', 'yarn4'], f: [[0.5, 0.5], [0.5, 0.5]], cap: 'חברים טובים יחד', trans: 'sparkle' }],
-    [3, { kind: 'single', img: 'yarn5', fx: 0.5, fy: 0.5, cap: 'לומדים בשמחה', trans: 'album' }],
-    [3, { kind: 'full', img: 'ami_yarn', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.45, cap: 'עמיחי מקשט את ח׳', capY: 1780, trans: 'goldWipeL' }],
-    [4, { kind: 'full', img: 'ami_box', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.32, cap: 'המלך עמיחי', capY: 1780, trans: 'dissolve' }],
+    [4, { kind: 'single', img: 'yarn5', fx: 0.5, fy: 0.5, cap: 'לומדים בשמחה', trans: 'album' }],
+    [4, { kind: 'full', img: 'ami_yarn', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.45, cap: 'עמיחי מקשט את ח׳', capY: 1780, trans: 'goldWipeL' }],
+    [5, { kind: 'full', img: 'ami_box', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.32, cap: 'המלך עמיחי', capY: 1780, trans: 'dissolve' }],
   ];
 
   function buildTimeline() {
