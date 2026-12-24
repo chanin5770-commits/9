@@ -20,3 +20,4 @@ Portrait story version (1080×1920): `VERT=1 python3 clip.py chunk ...`
 - `clip_vz.py` – timeline for the joint ו/ז clip (same template as `clip_dh.py`).
 - `mk_mag.py` – draws the magnifying-glass illustration used for "זכוכית מגדלת" (no photo was supplied).
 - Render: `CLIP_MEDIA=<media dir> CLIP_HL='#' python3 clip_vz.py chunk A B out.mp4` (add `VERT=1` for story).
+- `clip_vzs.py` – fast-cut story version of the ו/ז clip (every shot ≤3s, captions on every shot). Render with `VERT=1`.
