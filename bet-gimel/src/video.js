@@ -1,4 +1,4 @@
-/* שניאור ושמואל – מלכי האותיות ב׳ ו־ג׳
+/* האות א׳, ואחריה שניאור ושמואל – מלכי האותיות ב׳ ו־ג׳
  * Canvas engine for the whole video: one pure function render(ctx, t) draws frame t (seconds).
  * Everything is deterministic (seeded randomness), so any frame can be rendered on its own.
  * The timeline is expressed in bars of the soundtrack (ZVI_CONFIG.bar seconds each), so every
@@ -28,7 +28,8 @@
   const C = { navy: '#071a4a', royal: '#1846a8', sky: '#7cc4ff', gold: '#ffd24a', goldD: '#b07a10', cream: '#fff5dc', pearl: '#fbf8f1' };
 
   // ---------- assets ----------
-  const PHOTOS = ['sn_box', 'sn_flag', 'sn_point', 'sn_give1', 'sn_give2', 'sn_give3', 'sn_give4', 'sh_tray', 'sh_flag', 'sh_point', 'sh_give1', 'sh_give2', 'sh_give3', 'sh_give4',
+  const PHOTOS = ['a_blocks', 'a_chairs', 'a_heart', 'a_igloo', 'a_wall', 'a_craft1', 'a_craft2', 'a_craft3', 'a_craft4', 'a_craft5', 'a_craft6', 'a_craft7', 'a_eat1', 'a_eat2', 'a_eat3', 'a_eat4', 'a_eat5', 'a_eat6', 'a_eat7', 'a_eat8',
+    'sn_box', 'sn_flag', 'sn_point', 'sn_give1', 'sn_give2', 'sn_give3', 'sn_give4', 'sh_tray', 'sh_flag', 'sh_point', 'sh_give1', 'sh_give2', 'sh_give3', 'sh_give4',
     'b_objects', 'g_objects', 'b_train', 'b_train2', 'g_train', 'g_train2', 'b_craft1', 'b_craft2', 'b_craft3', 'b_craft4', 'b_craft5', 'b_craft6', 'g_craft1', 'g_craft2', 'g_craft3', 'floor1', 'floor2', 'wall', 'shelf'];
   const IMG = {}, BG = {};
   const SPR = {};
@@ -42,7 +43,7 @@
       loadImg(base + 'photos/bg/' + n + '.jpg').then((i) => (BG[n] = i)),
     ]));
     await Promise.all([
-      document.fonts.load('700 100px Fredoka', 'אבג בַּטָּטָה גְּלִילִיּוֹת שניאור שמואל'), document.fonts.load('500 100px Fredoka', 'אבגדה'),
+      document.fonts.load('700 100px Fredoka', 'אבג אִיגְלוּ אֲבָנִים בַּטָּטָה גְּלִילִיּוֹת שניאור שמואל'), document.fonts.load('500 100px Fredoka', 'אבגדה'),
       document.fonts.load('700 100px Fredoka', 'abc'),
     ]);
     buildSprites();
@@ -171,7 +172,7 @@
     FLOATH.forEach((f, fi) => {
       const y = H + 150 - ((t * f.sp + f.ph) % (H + 300));
       g.save(); g.translate(f.x + Math.sin(t * 0.5 + f.ph) * 30, y); g.rotate(f.rot + Math.sin(t * 0.7 + f.ph) * 0.15);
-      g.globalAlpha = a; g.font = `700 ${f.sz}px Fredoka`; g.fillStyle = goldGrad(g, -f.sz / 2, f.sz / 2); g.fillText(fi % 2 ? 'ג' : 'ב', 0, 0); g.restore();
+      g.globalAlpha = a; g.font = `700 ${f.sz}px Fredoka`; g.fillStyle = goldGrad(g, -f.sz / 2, f.sz / 2); g.fillText('אבג'[fi % 3], 0, 0); g.restore();
     });
     g.restore();
   }
@@ -481,7 +482,7 @@
     g.lineWidth = 2; g.strokeStyle = 'rgba(255,240,190,0.7)'; rrect(g, W / 2 - pw / 2 + 14, py - ph / 2 + 14, pw - 28, ph - 28, 48); g.stroke();
     g.restore();
     // "<name> הביא:" label
-    wordsIn(g, who + ' הביא:', W / 2, py - 120, 64, t, t0 + 0.15, { fill: 'white', glow: 0, strokeW: 0.12, stag: 0.1 });
+    wordsIn(g, who.endsWith(':') ? who : who + ' הביא:', W / 2, py - 120, 64, t, t0 + 0.15, { fill: 'white', glow: 0, strokeW: 0.12, stag: 0.1 });
     // the word
     const s2 = t - (t0 + 0.4); if (s2 <= 0) return;
     let size = 200; g.font = `700 ${size}px Fredoka`;
@@ -525,8 +526,9 @@
   const SLOT_X = [540];   // right-to-left
   const ROW_Y = 600, ROW_SIZE = 260;
   const KINGS = {
-    bet: { base: 0, intro: true, letter: 'ב', photo: 'sn_box', fx: 0.5, fy: 0.4, name: 'שניאור', row: PREV },
-    gimel: { base: 0, intro: false, letter: 'ג', photo: 'sh_tray', fx: 0.5, fy: 0.35, name: 'שמואל', row: [...PREV, 'ב'] },
+    alef: { base: 0, intro: true, letter: 'א', photo: 'a_wall', fx: 0.5, fy: 0.5, row: [], t1: 'כל הגן למד', t2: 'את האות א׳!' },
+    bet: { base: 0, intro: false, letter: 'ב', photo: 'sn_box', fx: 0.5, fy: 0.4, name: 'שניאור', row: ['א'] },
+    gimel: { base: 0, intro: false, letter: 'ג', photo: 'sh_tray', fx: 0.5, fy: 0.35, name: 'שמואל', row: ['א', 'ב'] },
   };
 
   // Gate scene: (optional) letters intro, gates open, the king's letter rises, then the king is revealed.
@@ -550,8 +552,8 @@
     g.restore();
 
     if (K.intro) {
-      wordsIn(g, 'עד עכשיו למדנו', W / 2, 250, 108, t, TL(1.0), { stag: 0.25 * BAR / 2, out: TL(8.3) });
-      wordsIn(g, 'את האות א׳', W / 2, 375, 108, t, TL(1.75), { stag: 0.25 * BAR / 2, out: TL(8.3) });
+      wordsIn(g, 'ברוכים הבאים', W / 2, 250, 108, t, TL(1.0), { stag: 0.25 * BAR / 2, out: TL(8.3) });
+      wordsIn(g, 'לעולם האותיות!', W / 2, 375, 108, t, TL(1.75), { stag: 0.25 * BAR / 2, out: TL(8.3) });
     }
     wordsIn(g, 'ועכשיו הגיע הזמן', W / 2, 250, 104, t, TL(8.5), { stag: 0.2 * BAR / 2, out: TL(10.0) });
     wordsIn(g, 'להכיר את האות...', W / 2, 372, 104, t, TL(9.05), { stag: 0.2 * BAR / 2, out: TL(10.0) });
@@ -632,8 +634,8 @@
     card(g, K.photo, lerp(820, 540, eOut(s / 0.6)), cy, w, { scale: lerp(0.25, 1, p), rot: lerp(0.25, 0, eOut(s / 0.7)) + Math.sin(t * 0.8) * 0.008, alpha: clamp(s / 0.2), z: 1 + 0.04 * clamp(s / 6), fx: K.fx, fy: K.fy, sheen: (s - 0.6) / 1.2, border: 18 });
     const cs = s - 0.55;
     if (cs > 0) crown(g, 540, cy - h / 2 - 82 - 400 * (1 - eOut(cs / 0.55)), 300, t, { alpha: clamp(cs / 0.15), rot: Math.sin(cs * 10) * Math.exp(-cs * 3.5) * 0.25 });
-    wordsIn(g, `${K.name} שלנו`, W / 2, 1700, 128, t, TL(12.5), { stag: 0.18 });
-    wordsIn(g, `מלך האות ${K.letter}׳!`, W / 2, 1832, 104, t, TL(12.95), { stag: 0.16 });
+    wordsIn(g, K.t1 || `${K.name} שלנו`, W / 2, 1700, 128, t, TL(12.5), { stag: 0.18 });
+    wordsIn(g, K.t2 || `מלך האות ${K.letter}׳!`, W / 2, 1832, 104, t, TL(12.95), { stag: 0.16 });
     sparkBurst(g, t, TL(12) + 0.6, 540, cy - h / 2 - 90, 24, 1201, 260, 1.6);
     confetti(g, t, TL(12) + 0.05, 200, 1950, 90, 51, { speed: 2300, spread: 0.45 });
     confetti(g, t, TL(12) + 0.05, 880, 1950, 90, 52, { speed: 2300, spread: 0.45 });
@@ -660,7 +662,7 @@
     const [ox, oy, k] = map(sc.ou, sc.ov);
     spotlight(g, ox, oy, sc.or * k, t, clamp((t - sc.start - 0.5) / 0.4));
     g.drawImage(SPR.frame, 0, 0);
-    objectCaption(g, sc.first, sc.rest, 1655, t, sc.start + 0.25, sc.who);
+    objectCaption(g, sc.first, sc.rest, sc.capTop ? 400 : 1655, t, sc.start + 0.25, sc.who);
     confetti(g, t, sc.start + 0.6, 540, 1500, 70, Math.round(sc.start * 10), { speed: 1700, spread: 0.9 });
   }
 
@@ -684,6 +686,19 @@
     card(g, sc.imgs[0], lerp(1500, 540, e1), yA, 960, { rot: -0.025 + Math.sin(t) * 0.004, z: z(1.0), fx: sc.f[0][0], fy: sc.f[0][1], sheen: (s - 0.5) / 1.3 });
     card(g, sc.imgs[1], lerp(-500, 540, e2), yB, 960, { rot: 0.025 - Math.sin(t) * 0.004, z: z(1.02), fx: sc.f[1][0], fy: sc.f[1][1], sheen: (s - 0.8) / 1.3 });
     if (sc.cap) ribbon(g, sc.cap, Math.min(1760, yB + hB / 2 + 110), t, sc.start + 0.45, { size: 78 });
+  }
+
+  function sceneTrio(g, t, sc) {
+    photoBg(g, t, sc.imgs[0]);
+    const s = t - sc.start + 0.45, dur = sc.end - sc.start, w = 860, gap = 28;
+    const hs = sc.imgs.map((n) => w * IMG[n].height / IMG[n].width);
+    let y = Math.max(150, 890 - (hs.reduce((a, b) => a + b, 0) + gap * (hs.length - 1)) / 2);
+    sc.imgs.forEach((n, i) => {
+      const e = spring(s - 0.08 - i * 0.2, 5.5, 9), from = i % 2 ? -500 : 1580;
+      card(g, n, lerp(from, 540, e), y + hs[i] / 2, w, { rot: (i % 2 ? 0.02 : -0.02) + Math.sin(t + i) * 0.004, z: lerp(1, 1.07, s / dur), sheen: (s - 0.5 - i * 0.25) / 1.3 });
+      y += hs[i] + gap;
+    });
+    if (sc.cap) ribbon(g, sc.cap, Math.min(1790, y + 70), t, sc.start + 0.45, { size: 74 });
   }
 
   function sceneSingle(g, t, sc) {
@@ -717,11 +732,11 @@
 
   // ----- finale -----
   const FIN = [
-    { n: 'sn_flag', x: 200, y: 640, w: 290, r: -0.09 },
-    { n: 'sh_flag', x: 880, y: 640, w: 290, r: 0.09 },
-    { n: 'b_train', x: 540, y: 470, w: 400, r: 0.0 },
-    { n: 'b_craft2', x: 190, y: 1330, w: 280, r: 0.07 },
-    { n: 'sh_tray', x: 890, y: 1330, w: 280, r: -0.07 },
+    { n: 'b_craft2', x: 200, y: 640, w: 290, r: -0.09 },
+    { n: 'sh_give3', x: 880, y: 640, w: 290, r: 0.09 },
+    { n: 'a_eat3', x: 540, y: 470, w: 400, r: 0.0 },
+    { n: 'a_wall', x: 190, y: 1330, w: 280, r: 0.07 },
+    { n: 'b_craft4', x: 890, y: 1330, w: 280, r: -0.07 },
     { n: 'g_train', x: 540, y: 1430, w: 440, r: -0.03 },
   ];
 
@@ -754,10 +769,10 @@
     rays(g, 540, 1010, t * 1.6, 0.14, 18, '255,230,150');
     if (hs > 0) {
       const beat = Math.exp(-((b * 4) % 1) * 4) * 0.025 * (b > fb && b < hit ? 1 : 0);
-      for (const [ch, x, k] of [['ב', 700, 0], ['ג', 380, 1]]) {
+      for (const [ch, x, k] of [['א', 800, 0], ['ב', 540, 1], ['ג', 280, 2]]) {
         const bob = Math.sin(t * 2.2 + k * 3) * 10;
-        letter3D(g, ch, x, 1030 + bob, 420 * hsc * (1 + beat), { glow: 1, sheen: t * 0.4 + k * 0.5 });
-        crown(g, x, 1030 + bob - 420 * hsc * 0.56 - 20, 210 * hsc, t + k, { alpha: clamp(hs / 0.3), rot: (k ? -0.08 : 0.08) });
+        letter3D(g, ch, x, 1030 + bob, 300 * hsc * (1 + beat), { glow: 1, sheen: t * 0.4 + k * 0.5 });
+        if (k) crown(g, x, 1030 + bob - 300 * hsc * 0.56 - 20, 160 * hsc, t + k, { alpha: clamp(hs / 0.3), rot: (k === 2 ? -0.08 : 0.08) });
       }
     }
     wordsIn(g, 'כל הכבוד לשניאור ולשמואל!', W / 2, 205, 90, t, T(fb + 0.5), { stag: 0.14 });
@@ -778,43 +793,55 @@
   // ======================= TIMELINE =======================
   // Timeline for the song (152 BPM, 2:56). Bars: 30 chorus, 55 dip, 64 peak, 89 final section.
   const SN = 'שניאור', SM = 'שמואל';
+  const A = 'מתחיל באות א׳:';
   const PLAN = [
-    [3, { kind: 'full', img: 'sn_flag', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.5, cap: 'מכינים את הדגל של האות ב׳', capY: 1760, trans: 'curtain' }],
-    [3, { kind: 'full', img: 'sn_point', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.45, fy1: 0.3, cap: 'שרים את שיר הא־ב', capY: 1760, trans: 'goldWipe' }],
-    [3, { kind: 'pair', imgs: ['sn_give1', 'sn_give3'], cap: 'שניאור מחלק עוגיות', trans: 'album' }],
-    [3, { kind: 'stack', imgs: ['b_train', 'b_train2'], f: [[0.5, 0.5], [0.5, 0.5]], cap: 'הרכבת של האות ב׳', trans: 'portal' }],
-    [3, { kind: 'full', img: 'sn_give2', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.45, cap: 'עוגיות טעימות לכל החברים', capY: 1780, trans: 'zoom' }],
-    [3, { kind: 'object', who: SN, img: 'b_objects', z: 1.7, fx: 0.25, fy: 0.62, ou: 0.22, ov: 0.635, or: 140, first: 'בָּ', rest: 'לוֹן', trans: 'sparkle' }],
-    [3, { kind: 'object', who: SN, img: 'b_objects', z: 1.9, fx: 0.43, fy: 0.6, ou: 0.43, ov: 0.61, or: 85, first: 'בַּ', rest: 'קְבּוּק', trans: 'portal' }],
-    [3, { kind: 'object', who: SN, img: 'b_objects', z: 1.7, fx: 0.6, fy: 0.58, ou: 0.61, ov: 0.57, or: 125, first: 'בַּ', rest: 'טָּטָה', trans: 'zoom' }],
+    [2, { kind: 'object', who: A, img: 'a_heart', z: 1.35, fx: 0.42, fy: 0.5, ou: 0.42, ov: 0.52, or: 330, first: 'אַ', rest: 'הֲבַת יִשְׂרָאֵל', trans: 'curtain' }],
+    [2, { kind: 'object', who: A, img: 'a_heart', z: 1.7, fx: 0.51, fy: 0.85, ou: 0.51, ov: 0.88, or: 120, capTop: true, first: 'אָ', rest: 'דֹם', trans: 'zoom' }],
+    [2, { kind: 'object', who: A, img: 'a_heart', z: 1.7, fx: 0.72, fy: 0.85, ou: 0.73, ov: 0.9, or: 130, capTop: true, first: 'אֲ', rest: 'בָנִים', trans: 'sparkle' }],
+    [2, { kind: 'object', who: A, img: 'a_igloo', z: 1.3, fx: 0.5, fy: 0.5, ou: 0.5, ov: 0.48, or: 280, first: 'אִ', rest: 'יגְלוּ', trans: 'portal' }],
+    [2, { kind: 'full', img: 'a_blocks', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.4, cap: 'בנינו את האות א׳ מקוביות', capY: 1780, trans: 'goldWipe' }],
+    [2, { kind: 'single', img: 'a_chairs', fx: 0.5, fy: 0.5, cap: 'שמות שמתחילים באות א׳', trans: 'album' }],
+    [2, { kind: 'trio', imgs: ['a_craft1', 'a_craft2', 'a_craft3'], cap: 'מדביקים נייר אדום על האות א׳', trans: 'goldWipeL' }],
+    [2, { kind: 'trio', imgs: ['a_craft4', 'a_craft5', 'a_craft6'], cap: 'כל הילדים יוצרים את האות א׳', trans: 'zoom' }],
+    [2, { kind: 'stack', imgs: ['a_craft7', 'a_wall'], f: [[0.5, 0.5], [0.5, 0.5]], cap: 'איזה יצירות יפות!', trans: 'sparkle' }],
+    [2, { kind: 'trio', imgs: ['a_eat1', 'a_eat2', 'a_eat3'], cap: 'אוכלים איגלו טעים', trans: 'album' }],
+    [2, { kind: 'trio', imgs: ['a_eat4', 'a_eat5', 'a_eat6'], cap: 'איגלו לכל החברים', trans: 'goldWipe' }],
+    [2, { kind: 'stack', imgs: ['a_eat7', 'a_eat8'], f: [[0.5, 0.5], [0.5, 0.5]], cap: 'יאמי! איגלו של א׳', trans: 'zoom' }],
+    [8, { kind: 'king', king: 'bet', trans: 'portal' }],
+    [2, { kind: 'full', img: 'sn_flag', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.5, cap: 'מכינים את הדגל של האות ב׳', capY: 1760, trans: 'curtain' }],
+    [2, { kind: 'full', img: 'sn_point', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.45, fy1: 0.3, cap: 'שרים את שיר הא־ב', capY: 1760, trans: 'goldWipe' }],
+    [2, { kind: 'carousel', imgs: ['sn_give1', 'sn_give3', 'sn_give4'], cap: 'שניאור מחלק עוגיות', trans: 'album' }],
+    [2, { kind: 'stack', imgs: ['b_train', 'b_train2'], f: [[0.5, 0.5], [0.5, 0.5]], cap: 'הרכבת של האות ב׳', trans: 'portal' }],
+    [2, { kind: 'full', img: 'sn_give2', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.45, cap: 'עוגיות טעימות לכל החברים', capY: 1780, trans: 'zoom' }],
+    [2, { kind: 'object', who: 'שניאור', img: 'b_objects', z: 1.7, fx: 0.25, fy: 0.62, ou: 0.22, ov: 0.635, or: 140, first: 'בָּ', rest: 'לוֹן', trans: 'sparkle' }],
+    [2, { kind: 'object', who: 'שניאור', img: 'b_objects', z: 1.9, fx: 0.43, fy: 0.6, ou: 0.43, ov: 0.61, or: 85, first: 'בַּ', rest: 'קְבּוּק', trans: 'portal' }],
+    [2, { kind: 'object', who: 'שניאור', img: 'b_objects', z: 1.7, fx: 0.6, fy: 0.58, ou: 0.61, ov: 0.57, or: 125, first: 'בַּ', rest: 'טָּטָה', trans: 'zoom' }],
     [2, { kind: 'full', img: 'b_craft5', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.5, cap: 'כל הגן לומד את האות ב׳', capY: 1780, trans: 'goldWipeL' }],
     [8, { kind: 'king', king: 'gimel', trans: 'portal' }],
-    [3, { kind: 'object', who: SM, img: 'g_objects', z: 1.7, fx: 0.8, fy: 0.47, ou: 0.85, ov: 0.47, or: 100, first: 'גֶּ', rest: 'זֶר', trans: 'curtain' }],
-    [3, { kind: 'object', who: SM, img: 'g_objects', z: 1.9, fx: 0.49, fy: 0.37, ou: 0.49, ov: 0.35, or: 85, first: 'גָּ', rest: 'בִיעַ', trans: 'zoom' }],
-    [3, { kind: 'object', who: SM, img: 'g_objects', z: 2.0, fx: 0.34, fy: 0.44, ou: 0.34, ov: 0.44, or: 65, first: 'גְּ', rest: 'לִידָה', trans: 'sparkle' }],
-    [3, { kind: 'object', who: SM, img: 'g_objects', z: 1.5, fx: 0.3, fy: 0.64, ou: 0.26, ov: 0.66, or: 210, first: 'גְּ', rest: 'לִילִיּוֹת', trans: 'portal' }],
-    [3, { kind: 'pair', imgs: ['sh_give1', 'sh_give4'], cap: 'שמואל מחלק גליליות', trans: 'album' }],
-    [3, { kind: 'stack', imgs: ['g_train', 'g_train2'], f: [[0.5, 0.5], [0.5, 0.5]], cap: 'הרכבת של האות ג׳', trans: 'goldWipe' }],
-    [3, { kind: 'full', img: 'sh_flag', z0: 1.0, z1: 1.1, fx: 0.55, fy: 0.45, cap: 'מכינים את הדגל של האות ג׳', capY: 1780, trans: 'zoom' }],
-    [3, { kind: 'full', img: 'sh_point', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.5, fy1: 0.3, cap: 'המלך מצביע על האותיות', capY: 1780, trans: 'curtain' }],
-    [2, { kind: 'pair', imgs: ['sh_give2', 'sn_give4'], cap: 'מחלקים כיבוד לכולם', trans: 'sparkle' }],
-    [3, { kind: 'carousel', imgs: ['b_craft1', 'b_craft3', 'b_craft6'], cap: 'הדבקנו בריסטול על האות ב׳', trans: 'portal' }],
-    [3, { kind: 'carousel', imgs: ['g_craft1', 'g_craft2', 'g_craft3'], cap: 'הדבקנו גפרורים על האות ג׳', trans: 'goldWipeL' }],
+    [2, { kind: 'object', who: 'שמואל', img: 'g_objects', z: 1.7, fx: 0.8, fy: 0.47, ou: 0.85, ov: 0.47, or: 100, first: 'גֶּ', rest: 'זֶר', trans: 'curtain' }],
+    [2, { kind: 'object', who: 'שמואל', img: 'g_objects', z: 1.9, fx: 0.49, fy: 0.37, ou: 0.49, ov: 0.35, or: 85, first: 'גָּ', rest: 'בִיעַ', trans: 'zoom' }],
+    [2, { kind: 'object', who: 'שמואל', img: 'g_objects', z: 2.0, fx: 0.34, fy: 0.44, ou: 0.34, ov: 0.44, or: 65, first: 'גְּ', rest: 'לִידָה', trans: 'sparkle' }],
+    [2, { kind: 'object', who: 'שמואל', img: 'g_objects', z: 1.5, fx: 0.3, fy: 0.64, ou: 0.26, ov: 0.66, or: 210, first: 'גְּ', rest: 'לִילִיּוֹת', trans: 'portal' }],
+    [2, { kind: 'carousel', imgs: ['sh_give1', 'sh_give2', 'sh_give4'], cap: 'שמואל מחלק גליליות', trans: 'album' }],
+    [2, { kind: 'stack', imgs: ['g_train', 'g_train2'], f: [[0.5, 0.5], [0.5, 0.5]], cap: 'הרכבת של האות ג׳', trans: 'goldWipe' }],
+    [2, { kind: 'full', img: 'sh_flag', z0: 1.0, z1: 1.1, fx: 0.55, fy: 0.45, cap: 'מכינים את הדגל של האות ג׳', capY: 1780, trans: 'zoom' }],
+    [2, { kind: 'full', img: 'sh_point', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.5, fy1: 0.3, cap: 'המלך מצביע על האותיות', capY: 1780, trans: 'curtain' }],
+    [2, { kind: 'carousel', imgs: ['b_craft1', 'b_craft3', 'b_craft6'], cap: 'הדבקנו בריסטול על האות ב׳', trans: 'portal' }],
+    [2, { kind: 'carousel', imgs: ['g_craft1', 'g_craft2', 'g_craft3'], cap: 'הדבקנו גפרורים על האות ג׳', trans: 'goldWipeL' }],
     [2, { kind: 'full', img: 'floor1', z0: 1.0, z1: 1.1, fx: 0.5, fy: 0.45, cap: 'הילדים יצרו את האות ג׳', capY: 1780, trans: 'dissolve' }],
-    [2, { kind: 'single', img: 'floor2', fx: 0.5, fy: 0.5, cap: 'יוצרים אותיות בגוף', trans: 'zoom' }],
-    [2, { kind: 'single', img: 'wall', fx: 0.5, fy: 0.5, cap: 'איזה יצירות יפות!', trans: 'album' }],
-    [2, { kind: 'single', img: 'shelf', fx: 0.5, fy: 0.5, cap: 'החפצים של ב׳ ו־ג׳', trans: 'sparkle' }],
+    [2, { kind: 'stack', imgs: ['floor2', 'wall'], f: [[0.5, 0.5], [0.5, 0.5]], cap: 'איזה יצירות יפות!', trans: 'zoom' }],
+    [2, { kind: 'stack', imgs: ['a_heart', 'shelf'], f: [[0.5, 0.5], [0.5, 0.5]], cap: 'החפצים של א׳, ב׳ ו־ג׳', trans: 'sparkle' }],
   ];
 
   function buildTimeline() {
-    const scenes = [{ kind: 'king', king: 'bet', start: -1, end: T(15) }];
+    const scenes = [{ kind: 'king', king: 'alef', start: -1, end: T(15) }];
     let bar = 15;
     for (const [bars, p] of PLAN) {
       const sc = { ...p, start: T(bar) }; bar += bars; sc.end = T(bar);
       if (sc.kind === 'king') sc.K = { ...KINGS[sc.king], base: B(sc.start) - 8 };
       scenes.push(sc);
     }
-    scenes[0].K = KINGS.bet;
+    scenes[0].K = KINGS.alef;
     scenes.push({ kind: 'finale', start: T(bar), end: CFG.duration + 1, trans: 'portal', finaleBar: bar });
     return scenes;
   }
@@ -829,6 +856,7 @@
       case 'stack': return sceneStack(g, t, sc);
       case 'carousel': return sceneCarousel(g, t, sc);
       case 'single': return sceneSingle(g, t, sc);
+      case 'trio': return sceneTrio(g, t, sc);
       case 'finale': return drawFinale(g, t, sc);
     }
   }
