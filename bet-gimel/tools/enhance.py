@@ -77,7 +77,7 @@ def sharpen(img, amount, sigma=1.1):
 def enhance(path):
     name = os.path.splitext(os.path.basename(path))[0]
     img = cv2.imread(path)
-    out = cv2.fastNlMeansDenoisingColored(img, None, 3, 3, 7, 21)  # light: WhatsApp JPEG noise only
+    out = cv2.fastNlMeansDenoisingColored(img, None, 1.5, 1.5, 5, 15)  # very light: keeps fine detail
     out = white_balance(out)
     out = tone(out)
     out = vibrance(out)

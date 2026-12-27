@@ -417,13 +417,18 @@
   }
 
   function fullPhoto(g, name, z, fx, fy) {
-    const img = IMG[name]; const [sx, sy, sw, sh] = srcRect(img, Math.max(1, z), fx, fy);
+    const img = IMG[name];
     g.imageSmoothingQuality = 'high';
-    g.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
-    return (u, v) => [(u * img.width - sx) / sw * W, (v * img.height - sy) / sh * H, W / sw];
+    // whole photo, never stretched: exact fit for 9:16 photos, otherwise centred on the blurred plate
+    const k = Math.min(W / img.width, H / img.height), dw = img.width * k, dh = img.height * k;
+    const dx = (W - dw) / 2, dy = (H - dh) / 2;
+    if (dw < W - 4 || dh < H - 4) photoBg(g, 0, name);
+    g.drawImage(img, dx, dy, dw, dh);
+    return (u, v) => [dx + u * dw, dy + v * dh, k];
   }
 
   function card(g, name, cx, cy, w, o = {}) {
+    o = { ...o, z: 1 };
     const img = IMG[name], h = w * img.height / img.width, b = o.border ?? 14, r = 22;
     const a = o.alpha ?? 1; if (a <= 0) return;
     g.save(); g.globalAlpha = a; g.translate(cx, cy); g.rotate(o.rot ?? 0); g.scale(o.scale ?? 1, o.scale ?? 1);
@@ -656,9 +661,18 @@
 
   function sceneObject(g, t, sc) {
     const p = clamp((t - sc.start) / (sc.end - sc.start));
-    const z = lerp(1.0, sc.z, eInOut(p));
-    const map = fullPhoto(g, sc.img, z, sc.fx, sc.fy);
-    g.drawImage(SPR.vignette, 0, 0);
+    const img = IMG[sc.img];
+    let map;
+    if (img.width > img.height) {
+      photoBg(g, t, sc.img);
+      const w = 1000, h = w * img.height / img.width, cx = 540, cy = sc.capTop ? 1180 : 760;
+      const e = spring(t - sc.start + 0.2, 5, 8);
+      card(g, sc.img, cx, cy, w, { scale: lerp(0.85, 1, e), alpha: clamp((t - sc.start + 0.45) / 0.25) });
+      map = (u, v) => [cx + (u - 0.5) * w, cy + (v - 0.5) * h, w / img.width];
+    } else {
+      map = fullPhoto(g, sc.img, 1, 0.5, 0.5);
+      g.drawImage(SPR.vignette, 0, 0);
+    }
     const [ox, oy, k] = map(sc.ou, sc.ov);
     spotlight(g, ox, oy, sc.or * k, t, clamp((t - sc.start - 0.5) / 0.4));
     g.drawImage(SPR.frame, 0, 0);
